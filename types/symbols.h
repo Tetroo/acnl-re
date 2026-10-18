@@ -16,6 +16,9 @@ namespace acnl::symbols {
     // Beach seashell & flora spawner: picks 1 of 10 seashell species (0x208C..0x2095) via cumulative tables based on player item luck (Table 0 Bad, Table 1 Normal, Table 2 Good).
     inline constexpr uintptr_t Town_ProcessFloraTileGrid_SpawnFloraCallback = 0x0010446c;
 
+    // Applies overnight pending room size expansion (0->2 for 6x6, 2->3 for 8x8), clears pending flag, and triggers furniture migration
+    inline constexpr uintptr_t Town_HouseUpgradeRoomSize = 0x0010b9b0;
+
     // Initializes the 142,284-byte villager save region (10 resident slots + newcomer moving queue)
     inline constexpr uintptr_t Save_InitVillagersBlock = 0x0011253C;
 
@@ -67,6 +70,45 @@ namespace acnl::symbols {
     // Computes a tick/Julian Day value from (year, month, dayfield). Variant of FUN0012F8A0 used specifically for sub-field no
     inline constexpr uintptr_t Time_JulianDaySubFieldCalculator = 0x0012f998;
 
+    // Copies 4x3 affine transform matrix (12 32-bit floats, 48 bytes) from source to destination buffer.
+    inline constexpr uintptr_t Math_Matrix4x3_Copy = 0x00134540;
+
+    // Reorders and packs 4x3 matrix elements into GPU uniform registers with command header 0xBF02C1.
+    inline constexpr uintptr_t Gfx_Matrix4x3_PackGpuUniform = 0x00148918;
+
+    // Multiplies two 4x3 affine transformation matrices
+    inline constexpr uintptr_t Math_Matrix4x3_Multiply = 0x0014ef44;
+
+    // Transforms a 3D point by 4x3 affine transformation matrix: out = M * [x, y, z, 1]^T
+    inline constexpr uintptr_t Math_Matrix4x3_TransformPoint = 0x0014f3f0;
+
+    // Transforms a 3D vector by 3x3 matrix: out = M3x3 * v
+    inline constexpr uintptr_t Math_Matrix3x3_TransformVector = 0x0014f42c;
+
+    // Transforms a 3D vector by 4x3 matrix linear basis: out = M4x3_linear * v (ignores translation)
+    inline constexpr uintptr_t Math_Matrix4x3_TransformVector = 0x0014f460;
+
+    // Component-wise 3D vector division: out = (a.x/b.x, a.y/b.y, a.z/b.z)
+    inline constexpr uintptr_t Math_Vector3_Divide = 0x0014f49c;
+
+    // Scales 3D vector by scalar factor: out = s * v
+    inline constexpr uintptr_t Math_Vector3_Scale = 0x0014f4b8;
+
+    // Divides 3D vector by scalar factor using reciprocal multiplication: out = v * (1.0 / s)
+    inline constexpr uintptr_t Math_Vector3_DivideScalar = 0x0014f4d0;
+
+    // Computes 3D vector multiply-accumulate: out = b + a * t (ray point origin + dir * t)
+    inline constexpr uintptr_t Math_Vector3_MultiplyAdd = 0x0014f4f4;
+
+    // Normalizes 3D vector in-place: v = v / sqrt(x^2 + y^2 + z^2)
+    inline constexpr uintptr_t Math_Vector3_Normalize = 0x0014f510;
+
+    // Calculates cross product of two 3D vectors: out = a x b
+    inline constexpr uintptr_t Math_Vector3_CrossProduct = 0x0014f558;
+
+    // Evaluates sin and cos simultaneously from 256-entry LUT with 24-bit fixed point interpolation
+    inline constexpr uintptr_t Math_SinCos_EvaluateInterpolatedLUT = 0x0014f580;
+
     // Looks up entry point name in FEN1 hash table and returns root node index for flowchart execution
     inline constexpr uintptr_t Msbf_FindEntryPointNode = 0x00159634;
 
@@ -75,6 +117,9 @@ namespace acnl::symbols {
 
     // Performs reverse lookup in LBL1 table finding label key string corresponding to given string index
     inline constexpr uintptr_t Msbt_GetLabelNameByIndex = 0x00159750;
+
+    // Resolves 16-byte FLW3 flowchart node descriptor at given node index in MSBF
+    inline constexpr uintptr_t Script_MsbfGetNode = 0x001597d4;
 
     // Retrieves pointer to UTF-16LE text string from TXT2 section by 0-based string index
     inline constexpr uintptr_t Msbt_GetStringByIndex = 0x00159804;
@@ -88,6 +133,9 @@ namespace acnl::symbols {
     // Initializes MSBF (Message Studio Binary Flow) parser validating MsgFlwBn magic BOM and mapping FLW3 FEN1 REF1 sections
     inline constexpr uintptr_t Msg_MsbfFile_Init = 0x001599A8;
 
+    // Initializes MSBF event flowchart descriptor: validates MsgFlwBn magic and resolves sections FLW3, FEN1, REF1
+    inline constexpr uintptr_t Script_MsbfFile_Init = 0x001599bc;
+
     // Initializes MSBT (Message Studio Binary Text) parser validating MsgStdBn magic BOM and mapping LBL1 TXT2 ATR1 ATO1 TSY1 sections
     inline constexpr uintptr_t Msg_MsbtFile_Init = 0x00159A30;
 
@@ -100,8 +148,26 @@ namespace acnl::symbols {
     // Computes multiplicative hash (accumulator * 1170 + char) modulo bucket count for LBL1 label lookup
     inline constexpr uintptr_t Msbt_CalculateLabelHash = 0x00159DE4;
 
+    // Exact-length string equality comparison for MSBT label lookup matching
+    inline constexpr uintptr_t Msbt_CompareStringExact = 0x00159E34;
+
     // Searches section table by 4-byte FourCC tag (LBL1 TXT2 FLW3 FEN1) returning section index or 0xFFFFFFFF
     inline constexpr uintptr_t Msg_FindSectionByTag = 0x00159F08;
+
+    // Moves a furniture item from (src_x, src_y) to (dst_x, dst_y), handling 1x2 multi-tile secondary slots and bitmap bit migration
+    inline constexpr uintptr_t Town_HouseMoveFurnitureItem = 0x0016daf8;
+
+    // Returns runtime acre data pointer (col < 7, row < 7) using strides 0x108 (264B) per col and 0x738 (1848B) per row.
+    inline constexpr uintptr_t Town_BgModelMgr_GetAcreStructPointer = 0x0018e6e4;
+
+    // Initializes BgModel entry for BgModelMgr subsystem via FUN_003175c8 using string "BgModelMgr".
+    inline constexpr uintptr_t Town_BgModelMgr_InitBgModel = 0x0018e70c;
+
+    // Loads 3D acre model from RomFS: Bg/Outdoor/Models/%s.bcres (outdoor) or Bg/Indoor/Models/%s.bcres (indoor). Stride: mgr + 8 + row * 0x738 + col * 0x108.
+    inline constexpr uintptr_t Town_BgModelMgr_LoadAcreModelBcres = 0x0018e768;
+
+    // Constructs equipped hand tool actor and binds vtable 0x008e9b84
+    inline constexpr uintptr_t Item_BsHandItem_ctor = 0x0018fc08;
 
     // Dispatches 2D lyt layout rendering for 16 pocket item slots and active item cursor.
     inline constexpr uintptr_t UI_BsMenuItem_DrawPocketsUI = 0x0019f2f4;
@@ -114,6 +180,12 @@ namespace acnl::symbols {
 
     // Closes pockets menu, saves inventory ordering to active player buffer, and resumes gameplay.
     inline constexpr uintptr_t UI_BsMenuItem_ClosePocketsMenu = 0x0019fa5c;
+
+    // Constructs pockets 16-slot inventory UI actor
+    inline constexpr uintptr_t UI_BsMenuItem_ctor = 0x0019fd24;
+
+    // Destructor for CameraGame class (RTTI 0x008C8EC4, vtable 0x008E9F98), clears global singleton DAT_0094F870.
+    inline constexpr uintptr_t Camera_CameraGame_Destructor = 0x001a772c;
 
     // Per-frame wrapper around the save state machine. Prepares context, calls the dispatcher, then executes a virtual callbac
     inline constexpr uintptr_t Save_SaveSystemPerFrameTick = 0x001af1d8;
@@ -129,6 +201,15 @@ namespace acnl::symbols {
 
     // Reads the entire gardenplus.dat save file into the runtime save buffer.
     inline constexpr uintptr_t Save_LoadGardenPlusFile = 0x001b96c8;
+
+    // Loads Bg/Data/idr_jmp.bin (245760 bytes, 96 indoor rooms x 2560 bytes) via resource loader.
+    inline constexpr uintptr_t Town_LoadIdrJmp = 0x001c1e7c;
+
+    // Loads Bg/Data/grd_jmp.bin (678400 bytes, 265 outdoor acres x 2560 bytes) via resource loader.
+    inline constexpr uintptr_t Town_LoadGrdJmp = 0x001c1ee0;
+
+    // Returns pointer to 2560-byte height/collision tile block for outdoor acre (<0x109) or indoor room (>=0x109).
+    inline constexpr uintptr_t Town_GetAcreJmpDataPointer = 0x001c1ff4;
 
     // Central actor engine registration initializing 669 actors, meta array 0x00952FB0, factory array 0x00954DA4
     inline constexpr uintptr_t Actor_RegisterAllActors = 0x001D3594;
@@ -187,17 +268,35 @@ namespace acnl::symbols {
     // Per-frame tick that throttles weather parameter updates to every 300 frames (~5 seconds at 60fps). When the counter expi
     inline constexpr uintptr_t Weather_PeriodicWeatherUpdate = 0x001e5ef4;
 
+    // Queues screen color flash overlay into 5-slot queue DAT_00951130 / DAT_009aa64c
+    inline constexpr uintptr_t Weather_TriggerScreenFlash = 0x001E6304;
+
     // Per-frame weather update. Reads current and next weather state indices from a time/date object, interpolates all weather
     inline constexpr uintptr_t Weather_InterpolateWeatherEnvironment = 0x001e63dc;
 
     // Blends up to 10 weighted sky color layers and pushes the results as GPU uniforms to PICA200. This is the per-frame sky r
     inline constexpr uintptr_t Weather_CompositeSkyColors = 0x001e6fe0;
 
+    // Interpolates wind speed direction wave frequency and sway amplitude
+    inline constexpr uintptr_t Weather_UpdateIslandWeatherEnvironment = 0x001e7618;
+
+    // Returns active wind direction angle float
+    inline constexpr uintptr_t Weather_GetActiveWindDirection = 0x001e7df8;
+
+    // Updates 5 active wind gust slots with attack/peak/decay triangle curves
+    inline constexpr uintptr_t Weather_UpdateWindGustsAndHarmonics = 0x001e7e98;
+
     // Maps (weathertype, periodindex) → groupindex into EnvironmentParameter.bin.
     inline constexpr uintptr_t Weather_ResolveWeatherGroupIndex = 0x001e82e0;
 
     // Called on weather state transitions (not periodically). Resets weather object fields, sets cloud parameters, then calls
     inline constexpr uintptr_t Weather_ImmediateWeatherStateUpdater = 0x001e8518;
+
+    // Vtable slot +0x58: sets fish species byte (+0xC9) from actor spawn parameter (+0x08) and delegates to model setup (+0x94).
+    inline constexpr uintptr_t Actor_AcFish_SetupSpecies = 0x001e8cf8;
+
+    // Vtable slot +0x5C: thunk forwarding to model animation initialization slot +0x98.
+    inline constexpr uintptr_t Actor_AcFish_Vtbl23 = 0x001e8d1c;
 
     // Ticks reel-in reaction timer. If player fails to press A before timer expires, fish transitions to Escape state.
     inline constexpr uintptr_t Fish_AcFsFdShadow_StateHit_Update = 0x001e9e68;
@@ -217,20 +316,47 @@ namespace acnl::symbols {
     // 12-state fish AI state machine dispatch and Euclidean player-distance check for running footstep spooking.
     inline constexpr uintptr_t Fish_AcFsFdShadow_UpdateSwimmingAI = 0x001ec774;
 
+    // Vtable slot +0x7C: queries frustum visibility check at vtable +0x54 and writes result byte into actor visibility flag (+0xA8).
+    inline constexpr uintptr_t Actor_AcObjectBase_UpdateVisibility = 0x001f3ce4;
+
+    // Vtable slot +0x4C: base virtual post-init hook (empty default implementation).
+    inline constexpr uintptr_t Actor_AcObjectBase_Vtbl19_Noop = 0x001f3d04;
+
+    // Vtable slot +0x54: tests actor position against distances to 4 active players, or falls back to 6-plane view frustum culling.
+    inline constexpr uintptr_t Actor_AcObjectBase_CheckFrustumVisibility = 0x001f3d08;
+
+    // Vtable slot +0x50: base virtual post-physics hook called by tick loop (empty default implementation).
+    inline constexpr uintptr_t Actor_AcObjectBase_Vtbl20_Noop = 0x001f3e48;
+
+    // Vtable slot +0x6C: base virtual hook called during entity initialization (empty default implementation).
+    inline constexpr uintptr_t Actor_AcObjectBase_Vtbl27_Noop = 0x001f4a8c;
+
+    // Vtable slot +0x80: updates planar X/Z velocity vector (+0x60, +0x68) from facing angle (+0x3A) and forward speed (+0x40).
+    inline constexpr uintptr_t Actor_AcObjectBase_UpdateVelocityFromFacing = 0x001f4a90;
+
     // Draw dispatch: invokes model component draw (+0x18) and renders dynamic ground shadow ellipse via FUN_006EE3CC.
     inline constexpr uintptr_t Actor_AcObjectBase_Draw = 0x001f4b0c;
 
     // Velocity integration (pos += vel), ground elevation clamping via Town_SampleFlatGroundHeight, and affine model transform calculation.
     inline constexpr uintptr_t Actor_AcObjectBase_UpdatePhysics = 0x001f4b94;
 
+    // Vtable slot +0x60: base virtual pre-physics tick hook called by main loop (empty default implementation).
+    inline constexpr uintptr_t Actor_AcObjectBase_Vtbl24_Noop = 0x001f4cc0;
+
     // Two-phase initialization of world entity: calculates acre coordinates (X/Z / 256), samples terrain elevation, registers in spatial acre grid.
     inline constexpr uintptr_t Actor_AcObjectBase_Init = 0x001f4cc4;
 
     // Per-frame entity tick: resets visual offset, executes behavior state machine (+0x60), updates physics/movement (+0x64), and calls post-update hook (+0x50).
-    inline constexpr uintptr_t Actor_AcObjectBase_Update = 0x001f4de8;
+    inline constexpr uintptr_t Actor_AcObjectBase_Tick = 0x001f4de8;
+
+    // Vtable slot +0x18: per-frame execution hook updating behavior state (+0x5C), model component (+0x0C), and animation timer (+0x28).
+    inline constexpr uintptr_t Actor_AcObjectBase_Update = 0x001f4e6c;
 
     // Constructs 4x3 affine transform matrix from position Vector3 and applies XYZ Euler rotation angles via trigonometric LUT.
     inline constexpr uintptr_t Actor_AcObjectBase_BuildMatrix = 0x001f4ebc;
+
+    // Vtable slot +0x78: computes rolling cylinder world curvature for actor planar coordinates and writes pitch tilt angle (+0x8A).
+    inline constexpr uintptr_t Actor_AcObjectBase_ApplyWorldCurvature = 0x001f4ff0;
 
     // Deleting destructor for AcObjectBase. Invokes Actor_Actor_Dtor and deallocates instance memory via operator delete.
     inline constexpr uintptr_t Actor_AcObjectBase_Dtor = 0x001f50c0;
@@ -247,11 +373,17 @@ namespace acnl::symbols {
     // Master factory dispatcher (dFieldFactory.cpp) that instantiates the appropriate FieldBuilder (VillagePrologueBuilder, MuseumBuilder, CampNpcBuilder, etc.) based on game state flags.
     inline constexpr uintptr_t Town_FieldFactory_CreateBuilderForState = 0x00200d34;
 
+    // Resolves an Acre Category byte into a random 16-bit Acre Model ID matching that category via XorShift128.
+    inline constexpr uintptr_t Town_ResolveAcreCategoryToModelId = 0x0020201c;
+
     // Initializes waterfall sound emitter with SFX ID 0x01000786
     inline constexpr uintptr_t SoundObjFall_Init = 0x0020AFE0;
 
     // Updates 3D positional panning and distance attenuation for waterfall roar 0x01000786
     inline constexpr uintptr_t SoundObjFall_Update = 0x0020B0FC;
+
+    // Initializes 8 equipped item slots at +0x000A, sets equip flag to 1, and initializes default eye color to 2.
+    inline constexpr uintptr_t Player_ConstructDefaultProfile = 0x0020c528;
 
     // Updates rain particle simulation state
     inline constexpr uintptr_t Weather_UpdateRainParticles = 0x00229684;
@@ -322,17 +454,23 @@ namespace acnl::symbols {
     // Updates confetti/paper particle simulation state
     inline constexpr uintptr_t Weather_UpdatePaperParticles = 0x002663f0;
 
-    // Master town generation driver. Loads sea_side templates from RomFS and loops Rover generator until 4 valid layouts are found (internal validation criteria unconfirmed
+    // Master town generation driver for Rover: loads 56 templates from sea_side_*.bin and loops until 4 valid layouts are generated.
     inline constexpr uintptr_t Town_GenerateTownOptions_Main = 0x0027c2cc;
 
     // Async resource loader: loads Bg/Outdoor/Textures/GrassBaldness.bcres and then kicks off async loads of TemplateData/vill
     inline constexpr uintptr_t Town_LoadVillageTemplateResources = 0x0027c56c;
 
-    // Generates candidate town seed. 3-state layout generator with internal validation counters; exact semantics of validation counts (villagers/plaza/hall) unconfirmed by bytes, see functions/ audit note.
+    // 3-state candidate layout generator: validates 1 Station, 1 Town Hall, 1 Plaza Tree, 5 Villagers, and 1 Re-Tail.
     inline constexpr uintptr_t Town_GenerateTownLayout_4Options = 0x0027c8fc;
+
+    // Initializes 4 candidate seeds and sets 50/50 ocean side parity (2 west, 2 east) for Rover map options.
+    inline constexpr uintptr_t Town_InitRover4LayoutSeedsAndSeaSides = 0x0027d314;
 
     // State machine dispatcher with a save write path. At case 1, calls FUN00300fdc to access the save buffer - likely the wri
     inline constexpr uintptr_t Save_DispatchSaveWriteStateMachine = 0x0028de1c;
+
+    // Applies sun rotation angle and time-of-day shadow elongation / shear matrix to object shadow projection.
+    inline constexpr uintptr_t Gfx_Shadow_ApplyDeformationMatrix = 0x0028ec28;
 
     // Updates cherry blossom sakura particle simulation
     inline constexpr uintptr_t Weather_UpdateSakuraParticles = 0x002960d0;
@@ -361,6 +499,9 @@ namespace acnl::symbols {
     // AUDIT 2026-09-07: address is mid-body of Core_BsLightPointFix_Vtbl09 (entry 0x002adc10), not a function start. Description was fabricated. Likely real function: 0x002acb7c Insect_BsInsectFieldMgr_UpdateBugLoop -- needs confirmation before reuse.
     inline constexpr uintptr_t Item_BsInsectFieldMgr_Update = 0x002ADCC8;
 
+    // Constructs drag-and-drop item swap actor
+    inline constexpr uintptr_t UI_BsMenuItemChange_ctor = 0x002af92c;
+
     // State machine (states 0-10) that loads and initialises the Town Map menu screen (Nook's Homes / Town Hall bulletin board
     inline constexpr uintptr_t Town_InitBsMenuMapVillage = 0x002b32f4;
 
@@ -370,11 +511,26 @@ namespace acnl::symbols {
     // Initializes 10484-byte 2F custom exhibition block at +0x502BC (4 rooms x 2520B furniture + 54B titles)
     inline constexpr uintptr_t Museum_InitCustomExhibitions = 0x002BF46C;
 
+    // Inserts item into first available empty pocket slot
+    inline constexpr uintptr_t Player_Inventory_AddItemToFirstEmptySlot = 0x002bf818;
+
+    // Sets item in player pockets slot 0..15 with change notification
+    inline constexpr uintptr_t Player_Inventory_SetSlotItem = 0x002bf9d0;
+
+    // Deposits cash into wallet (up to 99,999 Bells). Spawns 0x2117 Bell Bag item into pockets on overflow.
+    inline constexpr uintptr_t Player_Inventory_DepositBellsWithOverflow = 0x002bfae0;
+
     // Evaluates player bug net swing collision sphere against insect collision radius.
     inline constexpr uintptr_t Insect_AcInsectFieldFly_CheckNetCatchOverlap = 0x002c28b4;
 
     // Adjusts flying bug flight altitude relative to sampled terrain elevation and flower attachment.
     inline constexpr uintptr_t Insect_AcInsectFieldFly_UpdateAltitude = 0x002c2d94;
+
+    // Generates 60-minute shooting star spawn bitmap and caches hour timestamp
+    inline constexpr uintptr_t Weather_BsShootingStarMgr_GenerateMinuteSchedule = 0x002C9334;
+
+    // Searches 4 shooting star slots for available channel and activates star
+    inline constexpr uintptr_t Weather_BsShootingStarMgr_SpawnStar = 0x002C9488;
 
     // Updates directional transform matrix for shooting star particle emitters
     inline constexpr uintptr_t Weather_BsShootingStarMgr_UpdateStarMatrix = 0x002C965C;
@@ -400,8 +556,17 @@ namespace acnl::symbols {
     // C++ placement constructor for a POD (no vtable) sub-object inside the FUN005ca4f4 save-buffer construction chain. Called
     inline constexpr uintptr_t Town_ConstructFieldTownObject = 0x002d457c;
 
+    // Calculates interior ambient lighting RGBA color from 12 short coefficients at +0x00..+0x17 and stores 4 bytes into +0x1A..+0x1D
+    inline constexpr uintptr_t Town_HouseCalculateRoomLightingColor = 0x002d4bdc;
+
+    // Scans 10x10 floor grid (+0x62) and 8x8 grid (+0x1F2) using occupancy bitmask (+0x22), tallies 10 furniture categories into +0x00..+0x13
+    inline constexpr uintptr_t Town_HouseScanRoomFurnitureCategories = 0x002d4d24;
+
     // Initializes single 770-byte project slot with 10x10 collision grid and 8x8 placement grid
     inline constexpr uintptr_t PWP_InitProjectSlot = 0x002D4F24;
+
+    // True Animalese speech synthesis core triggering SFX 0x01000565 with 13 discrete pitch semitones and dynamic pitch shifting
+    inline constexpr uintptr_t SoundObjNpc_PlayAnimalesePhoneme = 0x002E8108;
 
     // Initializes 18,508-byte PWP save region (4 PWPSaveBlock instances)
     inline constexpr uintptr_t Save_InitPublicWorksBlock = 0x002EBD84;
@@ -430,6 +595,9 @@ namespace acnl::symbols {
     // c int FUN002faec0(void) { FUN00606c24(); FUN006064bc(); return DAT002faedc + 0x80; }
     inline constexpr uintptr_t Core_ErrorAbortHandler = 0x002faec0;
 
+    // Calculates pointer to 4-byte furniture slot in 16x16 grid: base + (y & 0xF) * 64 + (x & 0xF) * 4
+    inline constexpr uintptr_t Town_HouseGetGridTileOffset = 0x002faf04;
+
     // c undefined4 FUN002fb34c(void) { return DAT002FB358; }
     inline constexpr uintptr_t Save_GetSaveBufferPointer = 0x002fb34c;
 
@@ -438,6 +606,12 @@ namespace acnl::symbols {
 
     // c int FUN002fb860(void) { FUN00606c24(); FUN006064bc(); // pre-check, same as FUN00300fdc pattern return DAT002fb880 + 0
     inline constexpr uintptr_t Core_GetSmallMapStateObject = 0x002fb860;
+
+    // Checks if an item slot is empty: return (*param_1 & 0x7FFF) == 0x7FFE
+    inline constexpr uintptr_t Item_Slot_IsEmpty = 0x002fcb84;
+
+    // Checks if item slot holds furniture multi-tile marker: (*param_1 & 0x7FFF) == param_2 (0x7FF8..0x7FFB for 4 orientations)
+    inline constexpr uintptr_t Item_Slot_IsOrientationMarker = 0x002fcbe8;
 
     // Core heap allocator operator new(size, heap, align) delegating to sead::Heap::alloc.
     inline constexpr uintptr_t Core_HeapAllocate = 0x002fd108;
@@ -469,11 +643,20 @@ namespace acnl::symbols {
     // Thunk redirecting to Save_AllocateAndConstructSaveBuffer (0x005c9dd4)
     inline constexpr uintptr_t Save_Thunk_AllocateAndConstructSaveBuffer = 0x00304f70;
 
+    // Returns pointer to 770-byte (0x302) room record (+0x18) for given room index (0..5: Main, 2F, Basement, Right, Left, Back)
+    inline constexpr uintptr_t Town_HouseGetRoomSubObject = 0x003051D8;
+
+    // Checks whether house room slot is constructed (status byte at +0x1E != 1)
+    inline constexpr uintptr_t Town_HouseCheckRoomExists = 0x003051F8;
+
     // Calls Player_Abd_DepositClamped on player account (+0x6B8C) with hardcoded max limit of 999,999,999 Bells.
     inline constexpr uintptr_t Player_Abd_AddInterest = 0x00305AD8;
 
     // Reads a single byte from the main game state object at a fixed offset. Used as a condition gate in FUN0062eee8 - if resu
     inline constexpr uintptr_t Core_ReadGameStateFlag = 0x0030601c;
+
+    // Queries active player slot index (0..3) from save/world manager singleton.
+    inline constexpr uintptr_t Player_GetActivePlayerIndex = 0x00306038;
 
     // Initializes an individual 9,496-byte villager save record (furniture, letters, 4 player relation records)
     inline constexpr uintptr_t Save_InitSingleVillagerRecord = 0x00308D08;
@@ -493,11 +676,83 @@ namespace acnl::symbols {
     // Takes (buffer_ptr, size, initial_crc=0xffffffff). Used across all save-buffer integrity checks.
     inline constexpr uintptr_t Save_CalculateCrc32_SaveBuffer = 0x00319340;
 
+    // Sets or clears 1-bit tile occupancy in 16x16 short bitmap at (x, y, layer): if (val == 0) clear, else set
+    inline constexpr uintptr_t Town_HouseSetTileBitmapBit = 0x003197cc;
+
+    // Searches 16 pocket slots for first unoccupied entry and inserts item
+    inline constexpr uintptr_t Player_Inventory_FindEmptySlotAndInsert = 0x00322118;
+
+    // Directly writes 4-byte item descriptor and sets present flag in pockets
+    inline constexpr uintptr_t Player_Inventory_WriteSlotDirect = 0x003221f8;
+
+    // Stacks multi-quantity items into baskets of 10 or partial stacks in pockets
+    inline constexpr uintptr_t Player_Inventory_InsertStackedItems = 0x00322314;
+
     // Destructor for wasp / bee swarm pursuer entity spawned from shaken trees.
     inline constexpr uintptr_t Insect_AcInsectFieldFlyPursue_Dtor = 0x0032c96c;
 
+    // Closes 3DS IPC handles for HID user service and shared memory
+    inline constexpr uintptr_t Core_Hid_Exit = 0x0035117c;
+
+    // Initializes 3DS hid:USER service: maps shared memory and binds pointers for Buttons (+0x00) and Touch (+0xA8)
+    inline constexpr uintptr_t Core_Hid_InitializeHidUser = 0x00351224;
+
+    // Closes a kernel handle via svcCloseHandle (0x23) and zeroes the handle pointer
+    inline constexpr uintptr_t Core_Hid_CloseHandle = 0x00351248;
+
+    // Touchscreen coordinate filter and smoother with jitter deadzone filtering and polynomial t^16 falloff
+    inline constexpr uintptr_t UI_Touch_FilterAndSmoothSample = 0x00351568;
+
+    // Updates controller button state: computes held, trig (just pressed), and release (just released), and Circle Pad axes
+    inline constexpr uintptr_t Core_Input_UpdateControllerState = 0x00353158;
+
+    // Looks up cosine value from 16-bit angular index
+    inline constexpr uintptr_t Math_CosIdx = 0x0047cf7c;
+
+    // Looks up sine value from 16-bit angular index
+    inline constexpr uintptr_t Math_SinIdx = 0x0047cfb4;
+
     // Processes a buffer using a 256-entry XOR lookup table. Applied to gardenplus.dat after raw read, before parsing. Returns
     inline constexpr uintptr_t Save_DecryptSaveXor = 0x0047dac0;
+
+    // Lockless ring-buffer reader for 3DS Gamepad/Buttons entries from HID shared memory (+0x00)
+    inline constexpr uintptr_t Core_Hid_ReadPadEntries = 0x00482de4;
+
+    // Lockless ring-buffer reader for 3DS Touch Screen entries from HID shared memory (+0xA8), reading 6-byte records (x, y, touch)
+    inline constexpr uintptr_t Core_Hid_ReadTouchEntries = 0x00483100;
+
+    // Cyclic UV texture animation frame wrapping using fmodf and floorf
+    inline constexpr uintptr_t Gfx_Anim_WrapFrameLoop = 0x004d3b60;
+
+    // Non-cyclic animation frame clamping between start and end frames
+    inline constexpr uintptr_t Gfx_Anim_ClampFrame = 0x004d3bec;
+
+    // Relocates and decodes SKLA skeletal bone animation channels and Hermite splines
+    inline constexpr uintptr_t Animation_EvaluateSkeletalTrack = 0x004d4220;
+
+    // Stores binary BCFNT file pointer and resource context pointer into ResFontBase instance
+    inline constexpr uintptr_t Font_ResFontBase_SetResourcePointers = 0x004D7158;
+
+    // Unpacks and relocates BCFNT binary sections (FINF TGLP CWDH CMAP GLGR) changing magic from CFNT to CFNU
+    inline constexpr uintptr_t Font_ResFont_RelocateBcfnt = 0x004D7D38;
+
+    // Searches BCFNT for TGLP section and returns texture sheet buffer allocation size (sheet_count * 20 bytes)
+    inline constexpr uintptr_t Font_ResFont_GetTextureSheetArraySize = 0x004D7F10;
+
+    // Migrates furniture along expanding walls based on room index (0..5) and target tier (3=6x6, 4=8x8), shifting coordinates via FUN_0016daf8
+    inline constexpr uintptr_t Town_HouseMigrateFurnitureOnExpansion = 0x004e6f80;
+
+    // Builds MaterialAnim coordinator for UV texture animation
+    inline constexpr uintptr_t Gfx_MaterialAnim_Build = 0x004eb9a0;
+
+    // Binds loop mode callback (WrapFrameLoop vs ClampFrame) based on loop flag
+    inline constexpr uintptr_t Gfx_Anim_BindLoopMode = 0x004ed9b0;
+
+    // Sets animation playback speed rate at offset +0x40
+    inline constexpr uintptr_t Gfx_Anim_SetFrameRate = 0x004eda00;
+
+    // Advances animation frame by delta with dirty flag tracking
+    inline constexpr uintptr_t Gfx_Anim_AdvanceFrame = 0x004eda24;
 
     // Fetches 12-byte metadata entry for given actor index (bounds-checked against 669)
     inline constexpr uintptr_t Actor_GetActorMetaByIndex = 0x0051FD40;
@@ -505,14 +760,74 @@ namespace acnl::symbols {
     // Invokes 8-byte entry factory/constructor method from 0x00954DA4 for given actor index
     inline constexpr uintptr_t Actor_InvokeFactoryByIndex = 0x0051FD74;
 
+    // Invokes 8-byte factory destructor function at DAT_00974298[actorId * 8 + 4] to clean up actor
+    inline constexpr uintptr_t Actor_InvokeDestructorByIndex = 0x0051fd88;
+
+    // Stores master metadata table factory table and count (669) in actor registry
+    inline constexpr uintptr_t Actor_SetRegistryPointers = 0x0051fda4;
+
+    // Primary base constructor for AcObjectBase actors, initializes vtable 0x00902544 and runtime handle
+    inline constexpr uintptr_t Actor_AcObjectBase_ctor = 0x00520ae4;
+
     // Loads software keyboard localized text swkbd.msbt and style RI.mstl based on active language index
     inline constexpr uintptr_t Msg_LoadSwkbdMsbt = 0x00523378;
+
+    // Computes sun light direction, 16-bit binary shadow angle, and elongation factor from RTC hour and minute (quadrants 0..6h, 6..12h, 12..18h, 18..24h).
+    inline constexpr uintptr_t Gfx_Shadow_UpdateSunDirectionByTime = 0x00528040;
+
+    // Calculates cylinder curvature projection for fixed/isometric camera perspective without moving-camera offset.
+    inline constexpr uintptr_t World_ApplyCylinderCurvatureFixedCamera = 0x0052ce50;
+
+    // Dispatches cylinder curvature projection for outdoor town field, or passes through flat coordinates for indoor rooms.
+    inline constexpr uintptr_t World_ApplyCylinderCurvatureToActor = 0x0052d244;
+
+    // Loads 4 core BCFNT fonts (Garden_msg_size16 Garden_ruby Garden_no Garden_no_f16) from RomFS Font/
+    inline constexpr uintptr_t Font_LoadCoreFonts = 0x0052D490;
+
+    // Three-state asynchronous loader for BCFNT resource files from RomFS via nw::font::ResFont
+    inline constexpr uintptr_t Font_ResFont_LoadFromRomfs = 0x0052D7C4;
+
+    // Formats RomFS font path Font/%s.bcfnt and initializes 0x198-byte font descriptor struct
+    inline constexpr uintptr_t Font_InitFontPathAndSpecifier = 0x0052D8B0;
+
+    // Initializes 0x198-byte font slot descriptor and constructs nw::font::ResFont instance at +0x178
+    inline constexpr uintptr_t Font_InitFontSlotDescriptor = 0x0052D964;
+
+    // Central master per-frame HID input poller for gamepad, circle pad, gyro, and touch screen
+    inline constexpr uintptr_t Core_Input_PollAllDevices = 0x0053f5b0;
+
+    // Constructs 4x3 affine transform matrix from Scale, Euler Angles (BAM), and Translation vectors
+    inline constexpr uintptr_t Math_Matrix4x3_MakeSRT = 0x005442b8;
+
+    // Scales the 3 basis column vectors of a 4x3 affine matrix by (sx, sy, sz) without affecting translation.
+    inline constexpr uintptr_t Math_Matrix4x3_Scale = 0x005443e8;
 
     // Initializes 128-bit PRNG state from 32-bit seed using Knuth/Mersenne multiplier 0x6c078965.
     inline constexpr uintptr_t Core_Prng_InitXorShift128 = 0x0055bb14;
 
     // Standard 128-bit Xorshift PRNG generator with shift parameters (11, 8, 19).
     inline constexpr uintptr_t Core_Prng_NextXorShift128 = 0x0055bbb0;
+
+    // Multiplies 4x3 affine transform matrix by 3D rotation matrix around X-axis using Math_CosIdx and Math_SinIdx
+    inline constexpr uintptr_t Math_Matrix4x3_RotateX = 0x005664d4;
+
+    // Multiplies 4x3 affine transform matrix by 3D rotation matrix around Y-axis using Math_CosIdx and Math_SinIdx
+    inline constexpr uintptr_t Math_Matrix4x3_RotateY = 0x005665d8;
+
+    // Multiplies 4x3 affine transform matrix by 3D rotation matrix around Z-axis using Math_CosIdx and Math_SinIdx
+    inline constexpr uintptr_t Math_Matrix4x3_RotateZ = 0x00566710;
+
+    // Initializes 4x3 matrix with pure rotation around the Z axis
+    inline constexpr uintptr_t Math_Matrix4x3_MakeRotationZ = 0x005667a4;
+
+    // Constructs a 4x3 rotation matrix from Euler angles in ZYX multiplication order: R = Rx * Ry * Rz
+    inline constexpr uintptr_t Math_Matrix4x3_MakeRotationZYX = 0x00566814;
+
+    // Constructs a 4x3 rotation matrix from Euler angles in YXZ multiplication order: R = Ry * Rx * Rz
+    inline constexpr uintptr_t Math_Matrix4x3_MakeRotationYXZ = 0x005668a4;
+
+    // Performs Gram-Schmidt orthonormalization on the 3 basis column vectors of a 4x3 matrix
+    inline constexpr uintptr_t Math_Matrix4x3_Orthonormalize = 0x00566934;
 
     // Periodically updates the global time singleton object at DAT0056a928 → 0x00AD46B0. This is the function that keeps the i
     inline constexpr uintptr_t Time_PeriodicTimeUpdater = 0x0056a74c;
@@ -556,6 +871,9 @@ namespace acnl::symbols {
     // Constructs AcNpc base actor, initializes AI state machine and audio receivers
     inline constexpr uintptr_t Npc_AcNpc_ctor = 0x0057A4F0;
 
+    // Vtable slot +0x08: checks whether actor instance is active and valid in memory.
+    inline constexpr uintptr_t Actor_AcObjectBase_IsActive = 0x0057aa98;
+
     // Initializes StageOpusMgr singleton binds audio dispatch channels and sets initial volume state
     inline constexpr uintptr_t Audio_Bgm_StageOpusMgr_Init = 0x005831A8;
 
@@ -577,11 +895,26 @@ namespace acnl::symbols {
     // Evaluates stone visual types (0x71..0x7A), cancels coin drop if Bad Money Luck active (DAT_00952f68 == 1), returns rock action type (2 normal, 3 money rock, 4 breakable ore rock).
     inline constexpr uintptr_t Town_EvaluateRockTypeAndLuck = 0x00596d80;
 
+    // Dispatches draw calls and animation updates for visible foreground objects
+    inline constexpr uintptr_t Flora_BsFgProc_RenderDispatch = 0x0059a550;
+
+    // Allocates memory heaps for BsFgProc Setup Resource and MyDsnMgr
+    inline constexpr uintptr_t Flora_BsFgProc_SetupResources = 0x0059b838;
+
+    // Triggers tree shake animation from left or right with 24.0f impulse and 45.0f height
+    inline constexpr uintptr_t Flora_Tree_TriggerShakeAnimation = 0x0059bc3c;
+
+    // Loads FgObjAnim.bcres and initializes outside field object animations
+    inline constexpr uintptr_t Flora_BsFgProc_InitFieldObjectAnimations = 0x0059c5ac;
+
     // Spawns rewards around struck rock for up to 8 strikes (do..while i<8): routes to 8 adjacent open tiles (0x0085E0C8/0x0085E0E8), drops progressive Bells or gems if Silver Shovel / Ore Luck active.
     inline constexpr uintptr_t Town_SpawnRockHitReward = 0x0059ea7c;
 
     // Allocates wrapper descriptor and binds MSBT binary buffer pointer
     inline constexpr uintptr_t Msg_MsbtWrapper_Load = 0x005B07B8;
+
+    // Initializes 8-byte FlowNodeWrapper stack struct with vtable 0x00906eb4 and node pointer
+    inline constexpr uintptr_t Script_FlowNodeWrapperInit = 0x005b0838;
 
     // Allocates wrapper descriptor and binds MSBF binary buffer pointer
     inline constexpr uintptr_t Msg_MsbfWrapper_Load = 0x005B0854;
@@ -594,6 +927,18 @@ namespace acnl::symbols {
 
     // Converts a raw state index (from FUN002F755C) into a weather type integer used by the record index formula in FUN001E63D
     inline constexpr uintptr_t Weather_MapStateIndexToWeatherType = 0x005b2fe0;
+
+    // Checks bit 1 of state flag table DAT_00887F00 for the given state index (< 0xA5) to enable player-relative culling.
+    inline constexpr uintptr_t Core_CheckStateHasPlayerRelativeCulling = 0x005b3cec;
+
+    // Returns pointer to player 3D position vector (+0x14) for given player index 0..3.
+    inline constexpr uintptr_t Player_GetPlayerPosition = 0x005c1d38;
+
+    // Retrieves 38-byte identity buffer for player slot index 0..3 from global table DAT_00AAC9A4.
+    inline constexpr uintptr_t Player_GetPlayerIdentityBuffer = 0x005c2364;
+
+    // Retrieves active AcPlayer* actor pointer from table DAT_00AAC994 for given player index 0..3.
+    inline constexpr uintptr_t Player_GetPlayerActorPointer = 0x005c2428;
 
     // Isabelle sends town tree anniversary commemorative mail Mail_SP_Secretary with sapling clock item 0x3042 attached.
     inline constexpr uintptr_t Town_SendIsabelleAnniversaryReward = 0x005c507c;
@@ -625,8 +970,17 @@ namespace acnl::symbols {
     // Initialises the C++ object region immediately after the 167,936-byte raw data block in the save buffer. Called from FUN0
     inline constexpr uintptr_t Save_SaveBufferSubRegionConstructor = 0x005ccdc8;
 
+    // Looks up 8-byte surface material descriptor in DAT_0095b730 for given collision byte ID.
+    inline constexpr uintptr_t Town_GetTileCollisionMaterialInfo = 0x005cd040;
+
+    // Checks DAT_0095c91e attribute table: returns 0 for walkable, 1 for barrier/cliff, 2 for water, 3 for water edge.
+    inline constexpr uintptr_t Town_CheckCollisionAttributeBlocked = 0x005cd194;
+
     // Resolves hardware region (Japan=0 USA=1 Europe=2) and language to return game language index (0..9) for MSBT localization
     inline constexpr uintptr_t System_GetLanguageIndex = 0x005D3734;
+
+    // Dispatches flowchart state machine execution: fetches active node and calls virtual handler based on node type
+    inline constexpr uintptr_t Script_MsbfExecuteCurrentNode = 0x005d4488;
 
     // Unpacks Type 1 message node binds dialogue string and opens villager text box with emotion animation
     inline constexpr uintptr_t FlowSeq_ExecuteMessageNode = 0x005F2614;
@@ -649,14 +1003,38 @@ namespace acnl::symbols {
     // Loads localized UMSBT file for active villager personality selects language stream and binds to talk state
     inline constexpr uintptr_t TalkEngine_LoadActiveDialogue = 0x00601664;
 
-    // Called by FUN00300fdc immediately before returning the save buffer pointer. Purpose unknown - likely an assertion or val
-    inline constexpr uintptr_t Save_PreCheckSaveBuffer = 0x006064bc;
+    // Resolves 16-bit Acre ID to RomFS model name string from master table at VA 0x0094D4C4 (total 361 entries, limit 0x169).
+    inline constexpr uintptr_t Town_GetAcreModelNameById = 0x00604628;
+
+    // Checks whether given acre ID belongs to outdoor town terrain (id < 0x109, 265 acres).
+    inline constexpr uintptr_t Town_IsOutdoorAcreId = 0x00604638;
+
+    // Checks whether given acre ID belongs to indoor room spaces (id - 0x109 < 0x60, 96 rooms).
+    inline constexpr uintptr_t Town_IsIndoorAcreId = 0x00604648;
+
+    // Returns the 8-bit Acre Category code from DAT_0094da68 for a given 16-bit Acre ID.
+    inline constexpr uintptr_t Town_GetAcreCategoryCodeById = 0x00604660;
+
+    // Validates mounted savefile size strictly equals 0x89B00 (563968 bytes = garden_plus.dat) and archive status is ready
+    inline constexpr uintptr_t Save_PreCheckSaveBuffer = 0x006064BC;
 
     // Performs rendering or UI operations using a sub-object at param1 + 0x18. Calls FUN00300fdc but discards the return value
     inline constexpr uintptr_t Core_UiRenderingFunction = 0x006079b8;
 
+    // Retrieves pointer to global cylinder curvature parameter block DAT_009AA614 (cylinder radius R, inverse scale, camera distance).
+    inline constexpr uintptr_t World_GetCylinderCurvatureParameters = 0x0060b60c;
+
+    // Vector adds the 4 16-bit corner heights of two 10-byte tile structures.
+    inline constexpr uintptr_t Town_AddTileCornerHeights = 0x0060c118;
+
+    // Copies 10-byte tile structure (4 corner ushorts, byte 8 collision type, byte 9 elevation/flags).
+    inline constexpr uintptr_t Town_CopyTileStruct10B = 0x0060c254;
+
     // Sets uint16 acre ID to 0x109. Called for all 42 entries in the 7x6 TownAcres grid.
     inline constexpr uintptr_t Town_SetDefaultAcreId_109 = 0x00611d34;
+
+    // Constructs FieldTownGrid: 42 master acre IDs (84B), 20 playable acre tile grids (20,480B), and 20 grass wear grids (5,120B).
+    inline constexpr uintptr_t Town_ConstructFieldTownGrid = 0x006127ac;
 
     // SOLVED TOWN ACRES RUNTIME HANDLER. Initializes 7x6 TownAcres (0x53484) and 5x4 playable acres.
     inline constexpr uintptr_t Town_InitTownGridAndAcres = 0x00612820;
@@ -730,6 +1108,12 @@ namespace acnl::symbols {
     // Rotates velocity vector by player facing angle and applies 3D displacement to position
     inline constexpr uintptr_t Player_ApplyVelocityAndRotation = 0x0068C1FC;
 
+    // Generates 4x3 LookAt camera matrix from Eye (+0x30) and Target (+0x24) with pitch/yaw rotations and cylinder curvature projection.
+    inline constexpr uintptr_t Player_Camera_CalculateLookAtMatrix = 0x0068dd20;
+
+    // Updates primary 3D top-screen viewport (+0x14) and secondary bottom-screen viewport (+0xDC), syncing CameraGame singleton DAT_0094F870.
+    inline constexpr uintptr_t Player_Camera_UpdateDualViewports = 0x0068e710;
+
     // Dispatches resolved tool action animation and sound effect trigger
     inline constexpr uintptr_t Player_ToolFunctor_ExecuteAction = 0x00690800;
 
@@ -745,6 +1129,12 @@ namespace acnl::symbols {
     // Initializes the active field/world map for current state transition, invoking Town_FieldFactory_CreateBuilderForState and setting active field pointers.
     inline constexpr uintptr_t Town_InitializeCurrentStateField = 0x006a506c;
 
+    // Converts world coordinates (X, Z) into acre indices (stride 512) and tile coordinates (stride 32, 0..15).
+    inline constexpr uintptr_t Town_WorldPosToAcreAndTileCoords = 0x006a5a34;
+
+    // Selects sub-triangle within 32x32 tile quad by evaluating diagonal lines dx+dz and dz-dx.
+    inline constexpr uintptr_t Town_GetTileTriangleVertices = 0x006a8354;
+
     // Converts museum category and relative index to global 16-bit ACNL item ID
     inline constexpr uintptr_t Item_GetItemIdFromCategoryIndex = 0x006BAD9C;
 
@@ -757,8 +1147,23 @@ namespace acnl::symbols {
     // Records donation by active player (1..4), writes packed date, checks wing completion, and updates catalog
     inline constexpr uintptr_t Museum_DonateSpecimen = 0x006BB660;
 
+    // Initializes 16 pocket slots, zeroes stack flags, and resets pocket wallet Bells balance to 0.
+    inline constexpr uintptr_t Save_Player_InitSlotRecord = 0x006bc958;
+
     // Queries terrain tile collision type against soil bitmask DAT_0095cd1a to test if trees/flowers can grow.
     inline constexpr uintptr_t Town_CheckTileAllowsFloraGrowth = 0x006c478c;
+
+    // Resolves tile collision type byte from acre grid and returns normalized collision ID.
+    inline constexpr uintptr_t Town_GetTileCollisionType = 0x006c4b20;
+
+    // Computes terrain ground height at world position (X, Z) using grd_jmp tile quad triangle planes and ramp interpolation.
+    inline constexpr uintptr_t Town_GetGroundHeightAtWorldPos = 0x006c5320;
+
+    // Checks if tile at world position is blocked by water, cliffs, or collision barriers via DAT_0095c91e.
+    inline constexpr uintptr_t Town_CheckTileCollisionBlocked = 0x006c5528;
+
+    // Binds acre materials and activates river/ocean UV texture animation at 2.0f speed
+    inline constexpr uintptr_t Town_AcreModel_InitMaterialsAndUvAnimation = 0x006cf1f0;
 
     // Simple one-liner getter. [audit 2026-09-07: prior doc's pointer-offset pattern and caller layout claims did not match live decompile — see functions/006D0EAC_*.md]
     inline constexpr uintptr_t Core_GetStateTransitionContext = 0x006d0eac;
@@ -769,6 +1174,33 @@ namespace acnl::symbols {
     // Initializes AcPlayer actor instance transform model data and locomotion state machine
     inline constexpr uintptr_t Player_Init = 0x006E3724;
 
+    // Resolves animation record and relocates skeletal animation resource
+    inline constexpr uintptr_t HumanAnim_RelocateAnimationResource = 0x006e3ca0;
+
+    // Unloads all active animation banks and flushes pending resources
+    inline constexpr uintptr_t HumanAnim_UnloadAllAnimationBanks = 0x006e3cc4;
+
+    // Initializes HumanAnimManager singleton and loads AnimParam.bin across 14 banks
+    inline constexpr uintptr_t HumanAnim_InitManagerAndLoadParamBin = 0x006e3df4;
+
+    // Unbinds 16-byte animation records for an animation bank
+    inline constexpr uintptr_t HumanAnim_UnbindBankAnimations = 0x006e4120;
+
+    // Binds skeletal animation tracks and facial blend tracks from CGFX DICT
+    inline constexpr uintptr_t HumanAnim_BindBankAnimations = 0x006e4228;
+
+    // Loads humanAnim%s.bcres container with 0x80 alignment into bank slot
+    inline constexpr uintptr_t HumanAnim_LoadBankBcres = 0x006e4558;
+
+    // Retrieves 18-byte animation parameter from AnimParam.bin table
+    inline constexpr uintptr_t HumanAnim_GetParamRecordByIndex = 0x006e4748;
+
+    // Builds shadow projection matrix, applies sun angle shear, and enqueues circle/ellipse shadow into global shadow render queue DAT_00AC0854.
+    inline constexpr uintptr_t Gfx_Shadow_SubmitCircleShadow = 0x006ee3cc;
+
+    // Constructs 4x3 world transformation matrix for shadow ellipse from position, orientation angle, and radii.
+    inline constexpr uintptr_t Gfx_Shadow_BuildTransformMatrix = 0x006ee508;
+
     // Initializes 16x16 tile grid (0x400 bytes) for a playable acre. Stride row*0x40 + col*4 (4B/tile)
     inline constexpr uintptr_t Town_InitPlayableAcreTileGrid = 0x006eed70;
 
@@ -778,11 +1210,26 @@ namespace acnl::symbols {
     // Initialises the array of 10+1 sub-structs within a player's save region. Called once per player in FUN005c9dd4's 4-playe
     inline constexpr uintptr_t Save_PlayerRegionSubObjectInitializer = 0x006f4234;
 
+    // Calculates height Y at query point (X, Z) on 3D triangle plane using cross-product normal and plane equation.
+    inline constexpr uintptr_t Town_CalculateTrianglePlaneHeight = 0x006f5840;
+
     // Returns a state-specific sub-object if bit 0x4000 is set for the given state index. Used in FUN005B2FE0 to handle weathe
     inline constexpr uintptr_t Core_GetStateSubObjectFlag4000 = 0x006f7c54;
 
+    // Iterates town acres, checks Acre ID < 0x169 (361 models), queries Town_GetAcreModelNameById, and builds 128x128 composite traversability grid.
+    inline constexpr uintptr_t Town_AcreGrid_BuildCompositeCollisionMap = 0x006f7f48;
+
     // [audit 2026-09-07: prior /garden.dat string-source claim did not match live decompile — see functions/0070D894_*.md]
     inline constexpr uintptr_t Town_UiStringBuilderForSaveFileLabels = 0x0070d894;
+
+    // Vtable slot +0x68: returns 3D model and skeletal animation asset pointer for given species ID from master table DAT_00869160.
+    inline constexpr uintptr_t Actor_AcObjectBase_GetModelAnimationData = 0x00710a1c;
+
+    // Vtable slot +0x84: default base implementation returns float 0.0f shadow Y-offset.
+    inline constexpr uintptr_t Actor_AcObjectBase_GetShadowYOffset = 0x00710c00;
+
+    // Validates Section 1 (0x6B84 bytes) profile and appearance CRC32 checksum.
+    inline constexpr uintptr_t Save_Player_ValidateProfileCrc32 = 0x00711bec;
 
     // Calculates player outstanding house mortgage by summing built room tiers across 6 rooms (0x302 byte save records), adding 158k for Welcome amiibo Secret Storeroom (+0x5727), subtracting 10k down payment and repayments.
     inline constexpr uintptr_t Town_CalculatePlayerRemainingDebt = 0x00715550;
@@ -790,14 +1237,38 @@ namespace acnl::symbols {
     // Calculates house progression stage (0=tent, 1=initial 4x4, 2=6x6, 3=8x8, 4=2F added, 5..9=additional rooms count).
     inline constexpr uintptr_t Town_GetHouseProgressionStage = 0x007155e8;
 
+    // Validates Section 1 (0x6B84B) and Section 2 (0x38F4B) CRC32 checksums across all 4 player slots.
+    inline constexpr uintptr_t Save_Player_ValidateAllPlayerChecksums = 0x00719328;
+
     // Calls FUN00300fdc (result unused) then immediately calls the non-returning FUN002faec0. This is an error/abort path, not
     inline constexpr uintptr_t Save_SaveBufferErrorAbort = 0x0071ee44;
+
+    // Checks if house room has a pending construction/upgrade order (byte at +0x1F != 0)
+    inline constexpr uintptr_t Town_HouseIsRoomExpansionPending = 0x0071F360;
 
     // Checks if a house room is built and active (status byte at +0x1E != 1 and != 5).
     inline constexpr uintptr_t Town_HouseIsRoomActive = 0x0071f3d4;
 
     // Reads a single byte from a struct array: field +0x36 of element param2. Used to check "level" values for state sub-objec
     inline constexpr uintptr_t Core_ReadStructArrayLevelField = 0x0071f3ec;
+
+    // Tests 3D bounding sphere against 6 camera viewing frustum planes (near, far, left, right, top, bottom).
+    inline constexpr uintptr_t Camera_CheckFrustumIntersection = 0x00743cfc;
+
+    // Tests 1-bit tile occupancy in 16x16 short bitmap: (*(ushort*)(ptr + (layer&1)*32 + (y&15)*2) >> (x&15)) & 1
+    inline constexpr uintptr_t Town_HouseTestTileBitmapBit = 0x00751be8;
+
+    // Unpacks two 16-bit parameter words from FLW3 node descriptor at offset +4
+    inline constexpr uintptr_t Script_MsbfGetNodeParams16 = 0x00754a80;
+
+    // Returns FLW3 node type byte: 1=Message, 2=Action/Event, 3=Branch/Choice, 4=EntryPoint, 5=Subflow
+    inline constexpr uintptr_t Script_MsbfGetNodeType = 0x00754a98;
+
+    // Returns FLW3 node subtype byte (flag / branch count)
+    inline constexpr uintptr_t Script_MsbfGetNodeSubType = 0x00754aa4;
+
+    // Returns 32-bit parameter payload from FLW3 node descriptor at offset +4
+    inline constexpr uintptr_t Script_MsbfGetNodeParam = 0x00754abc;
 
     // Calls CalculateSubObjectChecksums across all save regions, then updates small map state.
     inline constexpr uintptr_t Save_SerializeSaveBuffer_CalculateChecksums = 0x00756c34;
@@ -825,6 +1296,48 @@ namespace acnl::symbols {
 
     // Compares player TownID (+0x621B8), gender (+0x621CC), and UTF-16 town name against villager origin town to determine if player is hometown resident vs visitor.
     inline constexpr uintptr_t Villager_ComparePlayerIdentityWithResident = 0x00757140;
+
+    // Transforms planar (X, Y, Z) coordinates onto cylindrical rolling horizon: X'=X, Y'=(Y+R)*cos(theta), Z'=(Y+R)*sin(theta) with camera distance correction.
+    inline constexpr uintptr_t World_CalculateCylinderCurvatureProjection = 0x0075c190;
+
+    // Origin-relative cylinder curvature transform: evaluates binary angle theta from Z*scale*182.04445 and sets Y'=(Y+R)*cos(theta), Z'=(Y+R)*sin(theta).
+    inline constexpr uintptr_t World_CalculateCylinderCurvatureProjection_Origin = 0x0075c310;
+
+    // Returns byte 8 of 10-byte tile structure representing surface collision type.
+    inline constexpr uintptr_t Town_GetTileRawCollisionByte = 0x0075c620;
+
+    // Unpacks 3 5-bit height values for center, (+16,-16) and (-16,-16) from ushort 0.
+    inline constexpr uintptr_t Town_UnpackNorthTriangle = 0x0075c648;
+
+    // Unpacks 3 5-bit height values for center, (-16,+16) and (+16,+16) from ushort 2.
+    inline constexpr uintptr_t Town_UnpackSouthTriangle = 0x0075c6bc;
+
+    // Unpacks 3 5-bit height values for center, (-16,-16) and (-16,+16) from ushort 1.
+    inline constexpr uintptr_t Town_UnpackWestTriangle = 0x0075c730;
+
+    // Unpacks 3 5-bit height values for center, (+16,+16) and (+16,-16) from ushort 3.
+    inline constexpr uintptr_t Town_UnpackEastTriangle = 0x0075c7a0;
+
+    // Extracts elevation level tier (bits 0..1 of byte 9 in tile: 0=beach, 1=lower town, 2=upper town, 3=cliff).
+    inline constexpr uintptr_t Town_GetTileElevationLevel = 0x0075c834;
+
+    // Extracts corner 0 height ((ushort0 & 0x1F) << 3) from 10-byte tile structure.
+    inline constexpr uintptr_t Town_GetTileCorner0Height = 0x0075c840;
+
+    // Extracts corner 2 height ((ushort2 & 0x1F) << 3) from 10-byte tile structure.
+    inline constexpr uintptr_t Town_GetTileCorner2Height = 0x0075c850;
+
+    // Extracts corner 1 height ((ushort1 & 0x1F) << 3) from 10-byte tile structure.
+    inline constexpr uintptr_t Town_GetTileCorner1Height = 0x0075c860;
+
+    // Extracts corner 3 height ((ushort3 & 0x1F) << 3) from 10-byte tile structure.
+    inline constexpr uintptr_t Town_GetTileCorner3Height = 0x0075c870;
+
+    // Checks flat tile flag (bit 6 of byte 9 in 10-byte tile structure); when true, all 4 corners have identical height.
+    inline constexpr uintptr_t Town_IsTileFlat = 0x0075c8a0;
+
+    // Reads active player index (+0x13268) from save/world manager struct (+0x13200).
+    inline constexpr uintptr_t Save_GetActivePlayerIndexFromManager = 0x0075d000;
 
     // Checks equipped tool for Silver Shovel (0x335B): sets bit flag param_2[1] |= 1 on rock object to enable multi-gem mineral drop.
     inline constexpr uintptr_t Item_ApplySilverShovelRockModifier = 0x00766a5c;
@@ -904,7 +1417,16 @@ namespace acnl::symbols {
     // Verifies the CRC32 checksum of a save-file buffer. [audit 2026-09-07: length was wrongly claimed to be a variable-per-filetype DAT_ symbol; it's a hardcoded 0x25f8c at this call site — see functions/0076DFAC_*.md]
     inline constexpr uintptr_t Save_VerifySaveFileCrc32 = 0x0076dfac;
 
+    // Thunk dispatcher for skeletal track relocation
+    inline constexpr uintptr_t Gfx_Anim_Thunk_RelocateSkeletalAnimation = 0x0076e92c;
+
+    // Retrieves 16-byte animation record by index from 630-animation array
+    inline constexpr uintptr_t HumanAnim_GetAnimationRecordByIndex = 0x0076e96c;
+
     // Fetches APT service handle for App module
     inline constexpr uintptr_t Core_GetAppServicePointer = 0x007b0ba0;
+
+    // Allocates 516 bytes and invokes constructor for BsHandItem
+    inline constexpr uintptr_t Actor_Factory_CreateBsHandItem = 0x007ea090;
 
 } // namespace acnl::symbols

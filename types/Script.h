@@ -30,7 +30,7 @@ struct MsbHeader {
     uint16_t section_count;  ///< Number of sections in file
     uint16_t reserved;       ///< Alignment padding
     uint32_t file_size;      ///< Total file size in bytes
-    uint8_t  padding[10];    ///< Pad header to 0x20 (32 bytes)
+    uint8_t  padding[12];    ///< Pad header to 0x20 (32 bytes)
 };
 static_assert(sizeof(MsbHeader) == 0x20, "MsbHeader must be 32 bytes");
 

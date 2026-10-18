@@ -79,6 +79,25 @@ struct AcreTileGrid {
 };
 static_assert(sizeof(AcreTileGrid) == 1024, "AcreTileGrid must be exactly 1024 bytes");
 
+// 16x16 Grass Wear / Baldness byte map for an Acre (256 bytes per acre)
+// [TOOL] FUN_006127ac (iVar1 + 0x5000, 0x100 * 0x14 = 5,120 bytes)
+struct GrassAcreWearGrid {
+    std::array<std::array<uint8_t, ACRE_TILE_DIM>, ACRE_TILE_DIM> wear; // 0..255 erosion
+};
+static_assert(sizeof(GrassAcreWearGrid) == 256, "GrassAcreWearGrid must be exactly 256 bytes");
+
+// Master Field Town Grid Sub-Object (Constructed by FUN_006127ac)
+struct FieldTownGrid {
+    uint8_t             flag0;       // Initialized to 2 by FUN_006127ac
+    uint8_t             flag1;       // Initialized to 3 by FUN_006127ac
+    uint8_t             flag2;       // Initialized to 3 by FUN_006127ac
+    uint8_t             pad3;        // Alignment padding
+    TownAcreMap         masterAcres; // 7x6 = 42 Acre IDs (84 bytes)
+    std::array<std::array<AcreTileGrid, PLAYABLE_ACRE_COLS>, PLAYABLE_ACRE_ROWS> playableTiles; // 20 Playable Acres (20 * 1024 = 20,480 bytes)
+    std::array<std::array<GrassAcreWearGrid, PLAYABLE_ACRE_COLS>, PLAYABLE_ACRE_ROWS> grassWear; // 20 Playable Acres Grass Wear (20 * 256 = 5,120 bytes)
+};
+static_assert(sizeof(FieldTownGrid) == 25688, "FieldTownGrid must be exactly 25,688 bytes");
+
 #pragma pack(pop)
 
 } // namespace acnl::world

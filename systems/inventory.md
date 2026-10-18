@@ -1,33 +1,56 @@
 # Inventory & Pocket Management System
 
-## Overview
-
-The player inventory system in *Animal Crossing: New Leaf — Welcome amiibo* consists of **16 pocket slots** (total 64 bytes) managed through touch and button interactions in `BsMenuItem` (`0x008E9D94`).
-
----
-
-## 1. Pocket Data Structure
-
-Each slot is exactly 4 bytes packed:
-- `item_id` (`uint16_t`): 16-bit Item ID (`0x7FFE` = Empty).
-- `stack_count` (`uint8_t`): Number of stacked fruits in a basket ($1..9$).
-- `flags` (`uint8_t`):
-  - Bit 7 (`0x80`): Wrapped as a gift present.
-  - Bit 6 (`0x40`): Mail letter attached.
+## 1. Overview
+- **Subsystem:** Player / Inventory
+- **Binary Binding:** `tools/ctr-elf/output/exefs.elf` (EUR Multi5, Title ID `0004000000198F00`)
+- **Buffer Location:** Active player offset `+0x6BD0` in player runtime memory and `garden_plus.dat`.
 
 ---
 
-## 2. Fruit Stacking Mechanics
+## 2. Pocket Data Structures & Memory Layout
 
-- When fruit items of identical `item_id` are dragged onto one another in the pockets UI (`BsMenuItem`):
-  - If `stack_count < 9`, the destination slot's count is incremented, and the source slot is cleared (`0x7FFE`).
-  - When reaching 9, the item icon visually turns into a full wicker fruit basket.
-  - Grabbing an item from the basket decrements the counter by 1.
+The player pocket inventory consists of a contiguous block at `param_1` (`PlayerInstance + 0x6BD0`):
+
+| Offset Range | Size | Description |
+|---|---|---|
+| `+0x00` .. `+0x3F` | 64 bytes | 16 Item Slots (4 bytes per slot, stride `0x04`). Empty = `0x7FFE`. |
+| `+0x40` .. `+0x4F` | 16 bytes | 16 Status / Flag Bytes (1 byte per slot). `0` = Standard, `2` = Wrapped Gift (`0x0053526C`). |
+| `+0x50` .. `+0x5C` | 12 bytes | Listener notification list head (`0x006EE784`) for UI refresh dispatch. |
 
 ---
 
-## 3. UI Touch and Button Processing (`UI_BsMenuItem_UpdatePocketsTouchAndButtons`, `0x0019F768`)
+## 3. Core Decompiled Functions
 
-> [!WARNING] Correction (audit 2026-09-07, second pass): this section was fabricated. `[TOOL]` decompile of `0x0019F768` shows a **generic UI focus/dirty-flag dispatcher** — it toggles a bit (`|8` / `&~8`) on state words at `param_1+0xa284` and `iVar5+0x20f0` based on function-pointer comparisons against `FUN_002f63f0`, calls `FUN_0026f758`/`FUN_0031df50`, and conditionally invokes a vtable callback (`(**(code**)(**(int**)(param_1+0xa328)+8))()`) and generic redraw calls `FUN_005e77c8(param_1+0xe0)` / `FUN_005e77c8(param_1+0xd44)`. **None of the following is present in the code:** touch coordinate reading, drag-and-drop, fruit stacking, spring bounce animation, or any context menu (Hold/Drop/Bury/Eat/Wear/Wrap) logic. The offsets `+0xE0`/`+0xD44` are real (used as arguments to a redraw call), but their claimed meaning ("primary slot grid" / "equipped tool slot") is unconfirmed — the function treats them as opaque widget handles, not item-slot arrays.
->
-> This function is likely a **focus-state / panel-visibility gate** that runs before or alongside the actual touch-input handler — the real drag-and-drop and context-menu logic (if it exists as a separate function) has not been found in this pass. Section 2 (fruit stacking) and Section 1 (pocket data structure) were not re-verified against decompiled code in this pass either — they cite no function addresses at all and should be treated as `⚠️ External game knowledge` (plausible from gameplay, not confirmed against the binary) until a real read/write site for pocket slot data is found and decompiled.
+### 3.1 Direct Slot Write: [`Player_Inventory_WriteSlotDirect`](../functions/003221F8_Player_Inventory_WriteSlotDirect.md) (`0x003221F8`)
+- Bounds-checks slot index `param_2 < 0x10`.
+- Copies 4-byte descriptor via `FUN_002fc978(param_1 + slot * 4, &item)`.
+- Updates status byte at `param_1 + slot + 0x40` (value `2` if gift present, else `param_4`).
+- Automatically registers newly obtained items into the T&T catalog via `FUN_006b63c8`.
+
+### 3.2 Empty Slot Insertion: [`Player_Inventory_FindEmptySlotAndInsert`](../functions/00322118_Player_Inventory_FindEmptySlotAndInsert.md) (`0x00322118`)
+- Iterates slots 0 through 15 (`uVar3 < 0x10`).
+- Tests emptiness with `FUN_002fcb84(param_1 + slot * 4)`.
+- Dispatches to `Player_Inventory_WriteSlotDirect` on the first available empty slot.
+- Returns `0` if all 16 slots are full.
+
+### 3.3 Stacked Fruit & Basket Mechanics: [`Player_Inventory_InsertStackedItems`](../functions/00322314_Player_Inventory_InsertStackedItems.md) (`0x00322314`)
+- **Division into Full 10-Item Baskets:**
+  - Calculates `full_baskets = param_2 / 10`.
+  - For each full basket: generates full wicker fruit basket item ID `0x228C` (`FUN_002fcc14(&item, 0x228c)`) and writes into an empty slot.
+- **Remainder Baskets:**
+  - Computes leftover items: `remainder = count % 10`.
+  - If empty slot available: generates partial basket item ID `0x2282 + remainder` and calls `Player_Inventory_FindEmptySlotAndInsert`.
+  - If no empty slots: scans existing slots for matching fruit baskets (`FUN_002fcbc4() == 0x39`), checks available room (`-0x74 - current_count`), and merges remainder items into the slot (capping at `0x228C` or updating the partial basket ID).
+
+### 3.4 Slot Set with Fortune Trigger: [`Player_Inventory_SetSlotItem`](../functions/002BF9D0_Player_Inventory_SetSlotItem.md) (`0x002BF9D0`)
+- Invokes `Player_Inventory_WriteSlotDirect`.
+- If active player (`DAT_00aae14c + 0x6bd0 == param_1`), triggers daily luck evaluation (`FUN_005c57b8`, `FUN_0023e174`) to apply or cancel lucky item modifiers.
+
+---
+
+## 4. Equipped Hand Tools & Actor Factory
+
+- **Actor ID 622 (`BsHandItem`):**
+  - Factory Constructor: [`Actor_Factory_CreateBsHandItem`](../functions/007EA090_Actor_Factory_CreateBsHandItem.md) (`0x007EA090`) allocates 516 bytes (`0x204`).
+  - Primary Initializer: [`Item_BsHandItem_ctor`](../functions/0018FC08_Item_BsHandItem_ctor.md) (`0x0018FC08`) binds vtable `0x008E9B84`.
+  - Subcomponent at offset `+0x14`: 120 bytes (`0x78`) tool physics and interaction state (`FUN_00301d9c`).

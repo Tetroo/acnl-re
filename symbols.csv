@@ -3,6 +3,7 @@ Address,Name,Subsystem,Status,Description
 0x00100684,Time_StateManagerUpdateTick,Time,partial,"Per-frame update tick for a state manager object. Flushes pending state transitions across multiple subsystems, then che"
 0x001009e4,Weather_CleanupWeatherHeap,Weather,done,Cleans up and destructs weather heap objects
 0x0010446c,Town_ProcessFloraTileGrid_SpawnFloraCallback,Town,done,"Beach seashell & flora spawner: picks 1 of 10 seashell species (0x208C..0x2095) via cumulative tables based on player item luck (Table 0 Bad, Table 1 Normal, Table 2 Good)."
+0x0010b9b0,Town_HouseUpgradeRoomSize,Town,done,"Applies overnight pending room size expansion (0->2 for 6x6, 2->3 for 8x8), clears pending flag, and triggers furniture migration"
 0x0011253C,Save_InitVillagersBlock,Save,done,"Initializes the 142,284-byte villager save region (10 resident slots + newcomer moving queue)"
 0x00112584,Town_GridSubObjectConstructor,Town,partial,"First sub-ctor called in FUN005ca4f4's chain, at param1 = iVar1 + 0x29200 (where iVar1 is the cursor after the initial D"
 0x00114e10,Town_AdvanceFloraGrowthForPlayableAcres,Town,partial,"AUDIT 2026-09-07: does NOT iterate all 20 acres -- picks ONE random eligible acre via bounded RNG and processes it via Town_ProcessFloraTileGrid, then returns early. See systems/flora-growth.md."
@@ -20,27 +21,53 @@ Address,Name,Subsystem,Status,Description
 0x0012cc9c,Save_CleanupSaveDataBuffer,Save,partial,"Destructor / cleanup function for the gardenplus.dat save buffer. Checks if the buffer is loaded, calls C++ destructors"
 0x0012f8a0,Time_JulianDayNumberCalculator,Time,partial,"Converts a calendar date to a Julian Day Number (or equivalent day-count integer), using an epoch anchored at year 2000."
 0x0012f998,Time_JulianDaySubFieldCalculator,Time,done,"Computes a tick/Julian Day value from (year, month, dayfield). Variant of FUN0012F8A0 used specifically for sub-field no"
+0x00134540,Math_Matrix4x3_Copy,Core,done,"Copies 4x3 affine transform matrix (12 32-bit floats, 48 bytes) from source to destination buffer."
+0x00148918,Gfx_Matrix4x3_PackGpuUniform,Core,done,Reorders and packs 4x3 matrix elements into GPU uniform registers with command header 0xBF02C1.
+0x0014ef44,Math_Matrix4x3_Multiply,Core,done,Multiplies two 4x3 affine transformation matrices
+0x0014f3f0,Math_Matrix4x3_TransformPoint,Core,done,"Transforms a 3D point by 4x3 affine transformation matrix: out = M * [x, y, z, 1]^T"
+0x0014f42c,Math_Matrix3x3_TransformVector,Core,done,Transforms a 3D vector by 3x3 matrix: out = M3x3 * v
+0x0014f460,Math_Matrix4x3_TransformVector,Core,done,Transforms a 3D vector by 4x3 matrix linear basis: out = M4x3_linear * v (ignores translation)
+0x0014f49c,Math_Vector3_Divide,Core,done,"Component-wise 3D vector division: out = (a.x/b.x, a.y/b.y, a.z/b.z)"
+0x0014f4b8,Math_Vector3_Scale,Core,done,Scales 3D vector by scalar factor: out = s * v
+0x0014f4d0,Math_Vector3_DivideScalar,Core,done,Divides 3D vector by scalar factor using reciprocal multiplication: out = v * (1.0 / s)
+0x0014f4f4,Math_Vector3_MultiplyAdd,Core,done,Computes 3D vector multiply-accumulate: out = b + a * t (ray point origin + dir * t)
+0x0014f510,Math_Vector3_Normalize,Core,done,Normalizes 3D vector in-place: v = v / sqrt(x^2 + y^2 + z^2)
+0x0014f558,Math_Vector3_CrossProduct,Core,done,Calculates cross product of two 3D vectors: out = a x b
+0x0014f580,Math_SinCos_EvaluateInterpolatedLUT,Core,done,Evaluates sin and cos simultaneously from 256-entry LUT with 24-bit fixed point interpolation
 0x00159634,Msbf_FindEntryPointNode,Script,done,Looks up entry point name in FEN1 hash table and returns root node index for flowchart execution
 0x00159718,Msg_GetSectionDataPtr,Script,done,Returns bounds-checked pointer to raw data within an MSB section given relative byte offset
 0x00159750,Msbt_GetLabelNameByIndex,Script,done,Performs reverse lookup in LBL1 table finding label key string corresponding to given string index
+0x001597d4,Script_MsbfGetNode,Script,done,Resolves 16-byte FLW3 flowchart node descriptor at given node index in MSBF
 0x00159804,Msbt_GetStringByIndex,Script,done,Retrieves pointer to UTF-16LE text string from TXT2 section by 0-based string index
 0x00159848,Msbt_GetStringByLabel,Script,done,Convenience lookup combining label hash search and TXT2 pointer extraction returning UTF-16 string
 0x001598AC,Msbt_FindStringIndexByLabel,Script,done,Searches LBL1 label hash bucket for matching key string and returns 32-bit string index or 0xFFFFFFFF
 0x001599A8,Msg_MsbfFile_Init,Script,done,Initializes MSBF (Message Studio Binary Flow) parser validating MsgFlwBn magic BOM and mapping FLW3 FEN1 REF1 sections
+0x001599bc,Script_MsbfFile_Init,Script,done,"Initializes MSBF event flowchart descriptor: validates MsgFlwBn magic and resolves sections FLW3, FEN1, REF1"
 0x00159A30,Msg_MsbtFile_Init,Script,done,Initializes MSBT (Message Studio Binary Text) parser validating MsgStdBn magic BOM and mapping LBL1 TXT2 ATR1 ATO1 TSY1 sections
 0x00159AF0,Msg_MsbpFile_Init,Script,done,Initializes MSBP (Message Studio Binary Project) parser validating MsgPrjBn magic and resolving CLR1 CLB1 CTI1 sections
 0x00159C74,Msg_Header_ParseSections,Script,done,Parses 32-byte MSB header validates BOM 0xFEFF and loads 16-byte aligned section descriptors
 0x00159DE4,Msbt_CalculateLabelHash,Script,done,Computes multiplicative hash (accumulator * 1170 + char) modulo bucket count for LBL1 label lookup
+0x00159E34,Msbt_CompareStringExact,Script,done,Exact-length string equality comparison for MSBT label lookup matching
 0x00159F08,Msg_FindSectionByTag,Script,done,Searches section table by 4-byte FourCC tag (LBL1 TXT2 FLW3 FEN1) returning section index or 0xFFFFFFFF
+0x0016daf8,Town_HouseMoveFurnitureItem,Town,done,"Moves a furniture item from (src_x, src_y) to (dst_x, dst_y), handling 1x2 multi-tile secondary slots and bitmap bit migration"
+0x0018e6e4,Town_BgModelMgr_GetAcreStructPointer,Town,done,"Returns runtime acre data pointer (col < 7, row < 7) using strides 0x108 (264B) per col and 0x738 (1848B) per row."
+0x0018e70c,Town_BgModelMgr_InitBgModel,Town,done,"Initializes BgModel entry for BgModelMgr subsystem via FUN_003175c8 using string ""BgModelMgr""."
+0x0018e768,Town_BgModelMgr_LoadAcreModelBcres,Town,done,Loads 3D acre model from RomFS: Bg/Outdoor/Models/%s.bcres (outdoor) or Bg/Indoor/Models/%s.bcres (indoor). Stride: mgr + 8 + row * 0x738 + col * 0x108.
+0x0018fc08,Item_BsHandItem_ctor,Item,done,Constructs equipped hand tool actor and binds vtable 0x008e9b84
 0x0019f2f4,UI_BsMenuItem_DrawPocketsUI,UI,done,Dispatches 2D lyt layout rendering for 16 pocket item slots and active item cursor.
 0x0019f37c,UI_BsMenuItem_InitPocketsMenu,UI,done,"Initializes 16 pocket item icon sprites, equips hand slot layout, and binds touch callbacks."
 0x0019f768,UI_BsMenuItem_UpdatePocketsTouchAndButtons,UI,partial,"AUDIT 2026-09-07: real code is a generic focus/dirty-flag dispatcher (toggles state bits, calls a vtable callback + two redraw calls at +0xE0/+0xD44). No drag-and-drop, fruit stacking, or context-menu logic found. See systems/inventory.md."
 0x0019fa5c,UI_BsMenuItem_ClosePocketsMenu,UI,done,"Closes pockets menu, saves inventory ordering to active player buffer, and resumes gameplay."
+0x0019fd24,UI_BsMenuItem_ctor,UI,done,Constructs pockets 16-slot inventory UI actor
+0x001a772c,Camera_CameraGame_Destructor,Core,done,"Destructor for CameraGame class (RTTI 0x008C8EC4, vtable 0x008E9F98), clears global singleton DAT_0094F870."
 0x001af1d8,Save_SaveSystemPerFrameTick,Save,partial,"Per-frame wrapper around the save state machine. Prepares context, calls the dispatcher, then executes a virtual callbac"
 0x001b8b9c,Save_ReadSaveFileRaw,Save,partial,Generic low-level file reader. Implements the full open → seek → read → verify → close cycle against the nn::fs API. Ret
 0x001b927c,Save_MountSaveArchive,Save,partial,"Mounts the save data archive via nn::fs using the ""data:"" virtual drive. Sets a global busy flag before mounting. Return"
 0x001b9428,Save_CheckSaveMount,Save,partial,"Pre-flight check before reading gardenplus.dat. Verifies the save archive is accessible and mounts ""data:"" if needed. Re"
 0x001b96c8,Save_LoadGardenPlusFile,Save,done,Reads the entire gardenplus.dat save file into the runtime save buffer.
+0x001c1e7c,Town_LoadIdrJmp,Town,done,"Loads Bg/Data/idr_jmp.bin (245760 bytes, 96 indoor rooms x 2560 bytes) via resource loader."
+0x001c1ee0,Town_LoadGrdJmp,Town,done,"Loads Bg/Data/grd_jmp.bin (678400 bytes, 265 outdoor acres x 2560 bytes) via resource loader."
+0x001c1ff4,Town_GetAcreJmpDataPointer,Town,done,Returns pointer to 2560-byte height/collision tile block for outdoor acre (<0x109) or indoor room (>=0x109).
 0x001D3594,Actor_RegisterAllActors,Core,done,"Central actor engine registration initializing 669 actors, meta array 0x00952FB0, factory array 0x00954DA4"
 0x001d3748,Save_DispatchSaveLifecycle,Save,partial,This function implements a state machine for resource loading. It manages the transition from raw data loading to struct
 0x001d3d3c,Save_DispatchSaveLoadStateMachine,Save,partial,Per-tick dispatcher for the save system state machine. Extracts state bits [1:5] from param3 (uVar4 = param3 & 0x3e) and
@@ -60,28 +87,45 @@ Address,Name,Subsystem,Status,Description
 0x001e5bc8,Weather_InitializeWeatherSystem,Weather,done,"Initializes the entire weather system: loads all four shaders, then populates a set of weather data tables from an exter"
 0x001e5eb0,Weather_GetSeasonParameter,Weather,done,"Queries a 4-byte property from the 23-period season parameter table (DAT_00951138, 0x28 bytes per period)."
 0x001e5ef4,Weather_PeriodicWeatherUpdate,Weather,partial,Per-frame tick that throttles weather parameter updates to every 300 frames (~5 seconds at 60fps). When the counter expi
+0x001E6304,Weather_TriggerScreenFlash,Weather,done,Queues screen color flash overlay into 5-slot queue DAT_00951130 / DAT_009aa64c
 0x001e63dc,Weather_InterpolateWeatherEnvironment,Weather,partial,"Per-frame weather update. Reads current and next weather state indices from a time/date object, interpolates all weather"
 0x001e6fe0,Weather_CompositeSkyColors,Weather,partial,Blends up to 10 weighted sky color layers and pushes the results as GPU uniforms to PICA200. This is the per-frame sky r
+0x001e7618,Weather_UpdateIslandWeatherEnvironment,Weather,done,Interpolates wind speed direction wave frequency and sway amplitude
+0x001e7df8,Weather_GetActiveWindDirection,Weather,done,Returns active wind direction angle float
+0x001e7e98,Weather_UpdateWindGustsAndHarmonics,Weather,done,Updates 5 active wind gust slots with attack/peak/decay triangle curves
 0x001e82e0,Weather_ResolveWeatherGroupIndex,Weather,done,"Maps (weathertype, periodindex) → groupindex into EnvironmentParameter.bin."
 0x001e8518,Weather_ImmediateWeatherStateUpdater,Weather,partial,"Called on weather state transitions (not periodically). Resets weather object fields, sets cloud parameters, then calls"
+0x001e8cf8,Actor_AcFish_SetupSpecies,Actor,done,Vtable slot +0x58: sets fish species byte (+0xC9) from actor spawn parameter (+0x08) and delegates to model setup (+0x94).
+0x001e8d1c,Actor_AcFish_Vtbl23,Actor,done,Vtable slot +0x5C: thunk forwarding to model animation initialization slot +0x98.
 0x001e9e68,Fish_AcFsFdShadow_StateHit_Update,Item,done,"Ticks reel-in reaction timer. If player fails to press A before timer expires, fish transitions to Escape state."
 0x001ea010,Fish_AcFsFdShadow_StatePick_Update,Item,done,"Evaluates 20%-per-nibble bite formula: P(Bite) = nibble_count * 20%. Nudges bobber on fail, bites on success."
 0x001eb5e4,Fish_AcFsFdShadow_StateHit_Enter,Item,done,"Submerges bobber underwater, triggers splash SFX, and computes frame reel-in reaction window (seconds * 30.0)."
 0x001eb920,Fish_AcFsFdShadow_StatePick_Enter,Item,done,Enters Pick state: orients fish shadow towards detected player fishing bobber.
 0x001ebc08,Fish_AcFsFdShadow_StateEscape_Enter,Item,done,Increases swimming speed by 3x and plots escape trajectory away from player before entity despawn.
 0x001ec774,Fish_AcFsFdShadow_UpdateSwimmingAI,Item,done,12-state fish AI state machine dispatch and Euclidean player-distance check for running footstep spooking.
+0x001f3ce4,Actor_AcObjectBase_UpdateVisibility,Actor,done,Vtable slot +0x7C: queries frustum visibility check at vtable +0x54 and writes result byte into actor visibility flag (+0xA8).
+0x001f3d04,Actor_AcObjectBase_Vtbl19_Noop,Actor,done,Vtable slot +0x4C: base virtual post-init hook (empty default implementation).
+0x001f3d08,Actor_AcObjectBase_CheckFrustumVisibility,Actor,done,"Vtable slot +0x54: tests actor position against distances to 4 active players, or falls back to 6-plane view frustum culling."
+0x001f3e48,Actor_AcObjectBase_Vtbl20_Noop,Actor,done,Vtable slot +0x50: base virtual post-physics hook called by tick loop (empty default implementation).
+0x001f4a8c,Actor_AcObjectBase_Vtbl27_Noop,Actor,done,Vtable slot +0x6C: base virtual hook called during entity initialization (empty default implementation).
+0x001f4a90,Actor_AcObjectBase_UpdateVelocityFromFacing,Actor,done,"Vtable slot +0x80: updates planar X/Z velocity vector (+0x60, +0x68) from facing angle (+0x3A) and forward speed (+0x40)."
 0x001f4b0c,Actor_AcObjectBase_Draw,Actor,done,Draw dispatch: invokes model component draw (+0x18) and renders dynamic ground shadow ellipse via FUN_006EE3CC.
 0x001f4b94,Actor_AcObjectBase_UpdatePhysics,Actor,done,"Velocity integration (pos += vel), ground elevation clamping via Town_SampleFlatGroundHeight, and affine model transform calculation."
+0x001f4cc0,Actor_AcObjectBase_Vtbl24_Noop,Actor,done,Vtable slot +0x60: base virtual pre-physics tick hook called by main loop (empty default implementation).
 0x001f4cc4,Actor_AcObjectBase_Init,Actor,done,"Two-phase initialization of world entity: calculates acre coordinates (X/Z / 256), samples terrain elevation, registers in spatial acre grid."
-0x001f4de8,Actor_AcObjectBase_Update,Actor,done,"Per-frame entity tick: resets visual offset, executes behavior state machine (+0x60), updates physics/movement (+0x64), and calls post-update hook (+0x50)."
+0x001f4de8,Actor_AcObjectBase_Tick,Actor,done,"Per-frame entity tick: resets visual offset, executes behavior state machine (+0x60), updates physics/movement (+0x64), and calls post-update hook (+0x50)."
+0x001f4e6c,Actor_AcObjectBase_Update,Actor,done,"Vtable slot +0x18: per-frame execution hook updating behavior state (+0x5C), model component (+0x0C), and animation timer (+0x28)."
 0x001f4ebc,Actor_AcObjectBase_BuildMatrix,Actor,done,Constructs 4x3 affine transform matrix from position Vector3 and applies XYZ Euler rotation angles via trigonometric LUT.
+0x001f4ff0,Actor_AcObjectBase_ApplyWorldCurvature,Actor,done,Vtable slot +0x78: computes rolling cylinder world curvature for actor planar coordinates and writes pitch tilt angle (+0x8A).
 0x001f50c0,Actor_AcObjectBase_Dtor,Actor,done,Deleting destructor for AcObjectBase. Invokes Actor_Actor_Dtor and deallocates instance memory via operator delete.
 0x001FE740,Weather_BsThunderMgr_GenerateMinuteStrikes,Weather,done,Generates 60-byte minute strike bitmap at +0x13 in thunderstorm; seeds Xorshift128 PRNG with date and TownID (+0x621b8) and spaces strikes by 3..9 min intervals.
 0x001FE8DC,Weather_BsThunderMgr_TickLightning,Weather,done,"Evaluates current second against bitmap, flashes screen, and plays indoor/outdoor thunder SE"
 0x001FE9F0,Weather_BsThunderMgr_Init,Weather,done,"Initializes BsThunderMgr actor (size 0x64, vtable 0x008EC120)"
 0x00200d34,Town_FieldFactory_CreateBuilderForState,Town,done,"Master factory dispatcher (dFieldFactory.cpp) that instantiates the appropriate FieldBuilder (VillagePrologueBuilder, MuseumBuilder, CampNpcBuilder, etc.) based on game state flags."
+0x0020201c,Town_ResolveAcreCategoryToModelId,Town,done,Resolves an Acre Category byte into a random 16-bit Acre Model ID matching that category via XorShift128.
 0x0020AFE0,SoundObjFall_Init,Audio,done,Initializes waterfall sound emitter with SFX ID 0x01000786
 0x0020B0FC,SoundObjFall_Update,Audio,done,Updates 3D positional panning and distance attenuation for waterfall roar 0x01000786
+0x0020c528,Player_ConstructDefaultProfile,Player,done,"Initializes 8 equipped item slots at +0x000A, sets equip flag to 1, and initializes default eye color to 2."
 0x00229684,Weather_UpdateRainParticles,Weather,done,Updates rain particle simulation state
 0x00229D10,Weather_BsWeatherRain_UpdateParticles,Weather,done,"Calculates active rain particle count (32 for light, 128 for storm) with 30s linear crossfade"
 0x0022a9c8,Weather_UpdateSnowParticles,Weather,done,Updates snow particle simulation state
@@ -105,10 +149,12 @@ Address,Name,Subsystem,Status,Description
 0x00255500,Item_BsFishFieldMgr_Update,Item,done,"Ticks active swimming fish shadow slots in river and ocean, updating spatial lifetime ticks"
 0x0025597C,Item_BsFishFieldMgr_ctor,Item,done,Constructs BsFishFieldMgr with 8 active swimming fish slots (0x18 each) and 15 sub-manager slots
 0x002663f0,Weather_UpdatePaperParticles,Weather,done,Updates confetti/paper particle simulation state
-0x0027c2cc,Town_GenerateTownOptions_Main,Town,partial,Master town generation driver. Loads sea_side templates from RomFS and loops Rover generator until 4 valid layouts are found (internal validation criteria unconfirmed
+0x0027c2cc,Town_GenerateTownOptions_Main,Town,done,Master town generation driver for Rover: loads 56 templates from sea_side_*.bin and loops until 4 valid layouts are generated.
 0x0027c56c,Town_LoadVillageTemplateResources,Town,partial,Async resource loader: loads Bg/Outdoor/Textures/GrassBaldness.bcres and then kicks off async loads of TemplateData/vill
-0x0027c8fc,Town_GenerateTownLayout_4Options,Town,partial,"Generates candidate town seed. 3-state layout generator with internal validation counters; exact semantics of validation counts (villagers/plaza/hall) unconfirmed by bytes, see functions/ audit note."
+0x0027c8fc,Town_GenerateTownLayout_4Options,Town,done,"3-state candidate layout generator: validates 1 Station, 1 Town Hall, 1 Plaza Tree, 5 Villagers, and 1 Re-Tail."
+0x0027d314,Town_InitRover4LayoutSeedsAndSeaSides,Town,done,"Initializes 4 candidate seeds and sets 50/50 ocean side parity (2 west, 2 east) for Rover map options."
 0x0028de1c,Save_DispatchSaveWriteStateMachine,Save,partial,"State machine dispatcher with a save write path. At case 1, calls FUN00300fdc to access the save buffer - likely the wri"
+0x0028ec28,Gfx_Shadow_ApplyDeformationMatrix,Core,done,Applies sun rotation angle and time-of-day shadow elongation / shear matrix to object shadow projection.
 0x002960d0,Weather_UpdateSakuraParticles,Weather,done,Updates cherry blossom sakura particle simulation
 0x002ab3c0,Insect_BsInsectFieldMgr_TickSpawnTimer,Item,done,Ticks insect spawn countdown timer at +0x11fc; reloads from +0x11f8 and triggers insect spawn attempt.
 0x002abfe0,Insect_BsInsectFieldMgr_CheckWeatherDespawn,Item,done,Checks rain and snow weather flags; automatically despawns flying ('A') and ground ('F'/'G') insects.
@@ -118,11 +164,17 @@ Address,Name,Subsystem,Status,Description
 0x002AD780,Item_BsInsectFieldMgr_ctor,Item,done,Constructs BsInsectFieldMgr with 12 normal slots (0x144 each) and 2 special event slots (wasps/ants)
 0x002adc10,Core_BsLightPointFix_Vtbl09,Core,partial,Virtual method slot 9 of BsLightPointFix (address was previously recorded incorrectly as mid-body 0x002adcc8 in 2026-09-07 audit).
 0x002ADCC8,Item_BsInsectFieldMgr_Update,Item,flagged,"AUDIT 2026-09-07: address is mid-body of Core_BsLightPointFix_Vtbl09 (entry 0x002adc10), not a function start. Description was fabricated. Likely real function: 0x002acb7c Insect_BsInsectFieldMgr_UpdateBugLoop -- needs confirmation before reuse."
+0x002af92c,UI_BsMenuItemChange_ctor,UI,done,Constructs drag-and-drop item swap actor
 0x002b32f4,Town_InitBsMenuMapVillage,Town,partial,State machine (states 0-10) that loads and initialises the Town Map menu screen (Nook's Homes / Town Hall bulletin board
 0x002b385c,Town_LookupTownMapPane,Town,partial,"Looks up the single named layout pane ""Pmp00"" within the loaded mapvillage.arc layout (state 8 of FUN002b32f4's init sta"
 0x002BF46C,Museum_InitCustomExhibitions,Museum,done,Initializes 10484-byte 2F custom exhibition block at +0x502BC (4 rooms x 2520B furniture + 54B titles)
+0x002bf818,Player_Inventory_AddItemToFirstEmptySlot,Player,done,Inserts item into first available empty pocket slot
+0x002bf9d0,Player_Inventory_SetSlotItem,Player,done,Sets item in player pockets slot 0..15 with change notification
+0x002bfae0,Player_Inventory_DepositBellsWithOverflow,Player,done,"Deposits cash into wallet (up to 99,999 Bells). Spawns 0x2117 Bell Bag item into pockets on overflow."
 0x002c28b4,Insect_AcInsectFieldFly_CheckNetCatchOverlap,Item,done,Evaluates player bug net swing collision sphere against insect collision radius.
 0x002c2d94,Insect_AcInsectFieldFly_UpdateAltitude,Item,done,Adjusts flying bug flight altitude relative to sampled terrain elevation and flower attachment.
+0x002C9334,Weather_BsShootingStarMgr_GenerateMinuteSchedule,Weather,done,Generates 60-minute shooting star spawn bitmap and caches hour timestamp
+0x002C9488,Weather_BsShootingStarMgr_SpawnStar,Weather,done,Searches 4 shooting star slots for available channel and activates star
 0x002C965C,Weather_BsShootingStarMgr_UpdateStarMatrix,Weather,done,Updates directional transform matrix for shooting star particle emitters
 0x002C9850,Weather_BsShootingStarMgr_TryWish,Weather,done,"Checks visible star arc during player wish, emits sparkles, and plays 0x01000571"
 0x002C9964,Weather_BsShootingStarMgr_Init,Weather,done,Initializes 4 star streak slots and positional audio emitters
@@ -131,7 +183,10 @@ Address,Name,Subsystem,Status,Description
 0x002ca040,Town_VillageIslandTemplateResourceLoader,Town,partial,"Larger sibling of FUN0027c56c: same grass-baldness/village-template setup, then loops 18 times (uVar15 <= 0x11, i.e. ind"
 0x002cd508,Save_ReadExhibitionFile,Save,done,Thin wrapper. Reads /exhibition.dat into the buffer pointed to by param1.
 0x002d457c,Town_ConstructFieldTownObject,Town,partial,C++ placement constructor for a POD (no vtable) sub-object inside the FUN005ca4f4 save-buffer construction chain. Called
+0x002d4bdc,Town_HouseCalculateRoomLightingColor,Town,done,Calculates interior ambient lighting RGBA color from 12 short coefficients at +0x00..+0x17 and stores 4 bytes into +0x1A..+0x1D
+0x002d4d24,Town_HouseScanRoomFurnitureCategories,Town,done,"Scans 10x10 floor grid (+0x62) and 8x8 grid (+0x1F2) using occupancy bitmask (+0x22), tallies 10 furniture categories into +0x00..+0x13"
 0x002D4F24,PWP_InitProjectSlot,PWP,done,Initializes single 770-byte project slot with 10x10 collision grid and 8x8 placement grid
+0x002E8108,SoundObjNpc_PlayAnimalesePhoneme,Audio,done,True Animalese speech synthesis core triggering SFX 0x01000565 with 13 discrete pitch semitones and dynamic pitch shifting
 0x002EBD84,Save_InitPublicWorksBlock,Save,done,"Initializes 18,508-byte PWP save region (4 PWPSaveBlock instances)"
 0x002f72bc,Time_HandleStateTransition,Time,partial,"Handles state transitions for a game object. Checks active state via vtable calls, updates state tracking fields at offs"
 0x002f744c,Core_FlushPendingStateTransition,Core,partial,"Flushes a pending state transition in a state slot object. If a transition is pending (+4 != 0), processes it and resets"
@@ -141,9 +196,12 @@ Address,Name,Subsystem,Status,Description
 0x002f7574,Core_CheckStateFlag,Core,partial,"Checks whether specific bits (defined by mask) are set in a static flag table, at position index. Returns 1 if the flags"
 0x002f7740,Core_DestructorBackwardIterator,Core,done,Generic backward iterator that calls a function pointer on each element from last to first. Used as the destructor patte
 0x002faec0,Core_ErrorAbortHandler,Core,done,c int FUN002faec0(void) { FUN00606c24(); FUN006064bc(); return DAT002faedc + 0x80; }
+0x002faf04,Town_HouseGetGridTileOffset,Town,done,Calculates pointer to 4-byte furniture slot in 16x16 grid: base + (y & 0xF) * 64 + (x & 0xF) * 4
 0x002fb34c,Save_GetSaveBufferPointer,Save,done,c undefined4 FUN002fb34c(void) { return DAT002FB358; }
 0x002fb39c,Time_GetTimeSingletonPrimary,Time,partial,Returns the global time object pointer stored at DAT002FB3A4. This is a singleton getter - the actual object is initiali
 0x002fb860,Core_GetSmallMapStateObject,Core,done,"c int FUN002fb860(void) { FUN00606c24(); FUN006064bc(); // pre-check, same as FUN00300fdc pattern return DAT002fb880 + 0"
+0x002fcb84,Item_Slot_IsEmpty,Item,done,Checks if an item slot is empty: return (*param_1 & 0x7FFF) == 0x7FFE
+0x002fcbe8,Item_Slot_IsOrientationMarker,Item,done,Checks if item slot holds furniture multi-tile marker: (*param_1 & 0x7FFF) == param_2 (0x7FF8..0x7FFB for 4 orientations)
 0x002fd108,Core_HeapAllocate,Core,done,"Core heap allocator operator new(size, heap, align) delegating to sead::Heap::alloc."
 0x002fd4a0,Time_CalculateSignedPeriodDelta,Time,partial,"Converts two time objects to 64-bit millisecond timestamps via FUN001296BC, subtracts them, and divides by a period leng"
 0x002ff304,Save_ConstructPlayerSubStruct640B,Save,partial,Zero-initialises and constructs a 640-byte (0x280) save sub-struct. Called 10+1 times per player region by FUN006f4234.
@@ -154,21 +212,68 @@ Address,Name,Subsystem,Status,Description
 0x00303700,Player_Abd_GetBalance,Player,done,"Decrypts obfuscated ABD savings balance from 8-byte player struct (+0x6B8C). Validates checksum with 0xBA, applies ROL32(28 - shift), and subtracts (key + 0x8F187432)."
 0x00303d80,Player_ConstructPlayerTailObject,Player,in_progress,Initialises a different-typed object at offset +0x1b80 within the player region. Called once per player by FUN006f4234 a
 0x00304f70,Save_Thunk_AllocateAndConstructSaveBuffer,Save,done,Thunk redirecting to Save_AllocateAndConstructSaveBuffer (0x005c9dd4)
+0x003051D8,Town_HouseGetRoomSubObject,Town,done,"Returns pointer to 770-byte (0x302) room record (+0x18) for given room index (0..5: Main, 2F, Basement, Right, Left, Back)"
+0x003051F8,Town_HouseCheckRoomExists,Town,done,Checks whether house room slot is constructed (status byte at +0x1E != 1)
 0x00305AD8,Player_Abd_AddInterest,Player,done,"Calls Player_Abd_DepositClamped on player account (+0x6B8C) with hardcoded max limit of 999,999,999 Bells."
 0x0030601c,Core_ReadGameStateFlag,Core,partial,Reads a single byte from the main game state object at a fixed offset. Used as a condition gate in FUN0062eee8 - if resu
+0x00306038,Player_GetActivePlayerIndex,Player,done,Queries active player slot index (0..3) from save/world manager singleton.
 0x00308D08,Save_InitSingleVillagerRecord,Save,done,"Initializes an individual 9,496-byte villager save record (furniture, letters, 4 player relation records)"
 0x00308f5c,Time_NormalizeDate,Time,done,Normalizes a date object in-place. Called by FUN0062EF1C on both the input date and the current time before comparison.
 0x0030c2c8,Weather_Thunk_ResolveWeatherType_Alt,Weather,done,Thunk redirecting to weather type calculation
 0x00312a5c,Time_DateOffsetCalculator,Time,partial,Adds signed offsets (year/month/day/hour) to a date struct in-place. Uses 64-bit arithmetic internally for overflow hand
 0x0031872c,Time_ShiftDateMinus6Months,Time,partial,"The ""normal path"" period calculator. Copies the input date, shifts it back by 6 months via FUN00312a5c, then falls throu"
 0x00319340,Save_CalculateCrc32_SaveBuffer,Save,done,"Takes (buffer_ptr, size, initial_crc=0xffffffff). Used across all save-buffer integrity checks."
+0x003197cc,Town_HouseSetTileBitmapBit,Town,done,"Sets or clears 1-bit tile occupancy in 16x16 short bitmap at (x, y, layer): if (val == 0) clear, else set"
+0x00322118,Player_Inventory_FindEmptySlotAndInsert,Player,done,Searches 16 pocket slots for first unoccupied entry and inserts item
+0x003221f8,Player_Inventory_WriteSlotDirect,Player,done,Directly writes 4-byte item descriptor and sets present flag in pockets
+0x00322314,Player_Inventory_InsertStackedItems,Player,done,Stacks multi-quantity items into baskets of 10 or partial stacks in pockets
 0x0032c96c,Insect_AcInsectFieldFlyPursue_Dtor,Item,done,Destructor for wasp / bee swarm pursuer entity spawned from shaken trees.
+0x0035117c,Core_Hid_Exit,Core,done,Closes 3DS IPC handles for HID user service and shared memory
+0x00351224,Core_Hid_InitializeHidUser,Core,done,Initializes 3DS hid:USER service: maps shared memory and binds pointers for Buttons (+0x00) and Touch (+0xA8)
+0x00351248,Core_Hid_CloseHandle,Core,done,Closes a kernel handle via svcCloseHandle (0x23) and zeroes the handle pointer
+0x00351568,UI_Touch_FilterAndSmoothSample,UI,done,Touchscreen coordinate filter and smoother with jitter deadzone filtering and polynomial t^16 falloff
+0x00353158,Core_Input_UpdateControllerState,Core,done,"Updates controller button state: computes held, trig (just pressed), and release (just released), and Circle Pad axes"
+0x0047cf7c,Math_CosIdx,Core,done,Looks up cosine value from 16-bit angular index
+0x0047cfb4,Math_SinIdx,Core,done,Looks up sine value from 16-bit angular index
 0x0047dac0,Save_DecryptSaveXor,Save,partial,"Processes a buffer using a 256-entry XOR lookup table. Applied to gardenplus.dat after raw read, before parsing. Returns"
+0x00482de4,Core_Hid_ReadPadEntries,Core,done,Lockless ring-buffer reader for 3DS Gamepad/Buttons entries from HID shared memory (+0x00)
+0x00483100,Core_Hid_ReadTouchEntries,Core,done,"Lockless ring-buffer reader for 3DS Touch Screen entries from HID shared memory (+0xA8), reading 6-byte records (x, y, touch)"
+0x004d3b60,Gfx_Anim_WrapFrameLoop,Gfx,done,Cyclic UV texture animation frame wrapping using fmodf and floorf
+0x004d3bec,Gfx_Anim_ClampFrame,Gfx,done,Non-cyclic animation frame clamping between start and end frames
+0x004d4220,Animation_EvaluateSkeletalTrack,Gfx,done,Relocates and decodes SKLA skeletal bone animation channels and Hermite splines
+0x004D7158,Font_ResFontBase_SetResourcePointers,UI,done,Stores binary BCFNT file pointer and resource context pointer into ResFontBase instance
+0x004D7D38,Font_ResFont_RelocateBcfnt,UI,done,Unpacks and relocates BCFNT binary sections (FINF TGLP CWDH CMAP GLGR) changing magic from CFNT to CFNU
+0x004D7F10,Font_ResFont_GetTextureSheetArraySize,UI,done,Searches BCFNT for TGLP section and returns texture sheet buffer allocation size (sheet_count * 20 bytes)
+0x004e6f80,Town_HouseMigrateFurnitureOnExpansion,Town,done,"Migrates furniture along expanding walls based on room index (0..5) and target tier (3=6x6, 4=8x8), shifting coordinates via FUN_0016daf8"
+0x004eb9a0,Gfx_MaterialAnim_Build,Gfx,done,Builds MaterialAnim coordinator for UV texture animation
+0x004ed9b0,Gfx_Anim_BindLoopMode,Gfx,done,Binds loop mode callback (WrapFrameLoop vs ClampFrame) based on loop flag
+0x004eda00,Gfx_Anim_SetFrameRate,Gfx,done,Sets animation playback speed rate at offset +0x40
+0x004eda24,Gfx_Anim_AdvanceFrame,Gfx,done,Advances animation frame by delta with dirty flag tracking
 0x0051FD40,Actor_GetActorMetaByIndex,Core,done,Fetches 12-byte metadata entry for given actor index (bounds-checked against 669)
 0x0051FD74,Actor_InvokeFactoryByIndex,Core,done,Invokes 8-byte entry factory/constructor method from 0x00954DA4 for given actor index
+0x0051fd88,Actor_InvokeDestructorByIndex,Actor,done,Invokes 8-byte factory destructor function at DAT_00974298[actorId * 8 + 4] to clean up actor
+0x0051fda4,Actor_SetRegistryPointers,Actor,done,Stores master metadata table factory table and count (669) in actor registry
+0x00520ae4,Actor_AcObjectBase_ctor,Actor,done,"Primary base constructor for AcObjectBase actors, initializes vtable 0x00902544 and runtime handle"
 0x00523378,Msg_LoadSwkbdMsbt,Script,done,Loads software keyboard localized text swkbd.msbt and style RI.mstl based on active language index
+0x00528040,Gfx_Shadow_UpdateSunDirectionByTime,Core,done,"Computes sun light direction, 16-bit binary shadow angle, and elongation factor from RTC hour and minute (quadrants 0..6h, 6..12h, 12..18h, 18..24h)."
+0x0052ce50,World_ApplyCylinderCurvatureFixedCamera,Core,done,Calculates cylinder curvature projection for fixed/isometric camera perspective without moving-camera offset.
+0x0052d244,World_ApplyCylinderCurvatureToActor,Core,done,"Dispatches cylinder curvature projection for outdoor town field, or passes through flat coordinates for indoor rooms."
+0x0052D490,Font_LoadCoreFonts,UI,done,Loads 4 core BCFNT fonts (Garden_msg_size16 Garden_ruby Garden_no Garden_no_f16) from RomFS Font/
+0x0052D7C4,Font_ResFont_LoadFromRomfs,UI,done,Three-state asynchronous loader for BCFNT resource files from RomFS via nw::font::ResFont
+0x0052D8B0,Font_InitFontPathAndSpecifier,UI,done,Formats RomFS font path Font/%s.bcfnt and initializes 0x198-byte font descriptor struct
+0x0052D964,Font_InitFontSlotDescriptor,UI,done,Initializes 0x198-byte font slot descriptor and constructs nw::font::ResFont instance at +0x178
+0x0053f5b0,Core_Input_PollAllDevices,Core,done,"Central master per-frame HID input poller for gamepad, circle pad, gyro, and touch screen"
+0x005442b8,Math_Matrix4x3_MakeSRT,Core,done,"Constructs 4x3 affine transform matrix from Scale, Euler Angles (BAM), and Translation vectors"
+0x005443e8,Math_Matrix4x3_Scale,Core,done,"Scales the 3 basis column vectors of a 4x3 affine matrix by (sx, sy, sz) without affecting translation."
 0x0055bb14,Core_Prng_InitXorShift128,Core,done,Initializes 128-bit PRNG state from 32-bit seed using Knuth/Mersenne multiplier 0x6c078965.
 0x0055bbb0,Core_Prng_NextXorShift128,Core,done,"Standard 128-bit Xorshift PRNG generator with shift parameters (11, 8, 19)."
+0x005664d4,Math_Matrix4x3_RotateX,Core,done,Multiplies 4x3 affine transform matrix by 3D rotation matrix around X-axis using Math_CosIdx and Math_SinIdx
+0x005665d8,Math_Matrix4x3_RotateY,Core,done,Multiplies 4x3 affine transform matrix by 3D rotation matrix around Y-axis using Math_CosIdx and Math_SinIdx
+0x00566710,Math_Matrix4x3_RotateZ,Core,done,Multiplies 4x3 affine transform matrix by 3D rotation matrix around Z-axis using Math_CosIdx and Math_SinIdx
+0x005667a4,Math_Matrix4x3_MakeRotationZ,Core,done,Initializes 4x3 matrix with pure rotation around the Z axis
+0x00566814,Math_Matrix4x3_MakeRotationZYX,Core,done,Constructs a 4x3 rotation matrix from Euler angles in ZYX multiplication order: R = Rx * Ry * Rz
+0x005668a4,Math_Matrix4x3_MakeRotationYXZ,Core,done,Constructs a 4x3 rotation matrix from Euler angles in YXZ multiplication order: R = Ry * Rx * Rz
+0x00566934,Math_Matrix4x3_Orthonormalize,Core,done,Performs Gram-Schmidt orthonormalization on the 3 basis column vectors of a 4x3 matrix
 0x0056a74c,Time_PeriodicTimeUpdater,Time,done,Periodically updates the global time singleton object at DAT0056a928 → 0x00AD46B0. This is the function that keeps the i
 0x0056aa90,Time_ConvertHardwareRtcToGameDate,Time,partial,"NOT renamed in Ghidra as of 2026-09-07 audit (still FUN_0056aa90) despite done status here. Real decompile calls Time_JulianDaySubFieldCalculator/ConvertTicksToDate/ConvertTicksToWallClock - plausible but unconfirmed RTC link, no direct SVC call visible."
 0x0056abe0,Time_GetEpochDate2012,Time,partial,NOT renamed in Ghidra as of 2026-09-07 audit (still FUN_0056abe0) despite done status here. Body not re-verified this pass.
@@ -183,6 +288,7 @@ Address,Name,Subsystem,Status,Description
 0x00576484,AcNpcSpSecretaryCeremony_ctor,Npc,done,Constructs Isabelle PWP celebration ceremony actor with Mayor and 3 villager attendee slots
 0x005781D0,Npc_AcNpc_WanderSearchCandCB_Execute,Npc,done,Chebyshev metric candidate tile distance validator for villager wandering pathfinding
 0x0057A4F0,Npc_AcNpc_ctor,Npc,done,"Constructs AcNpc base actor, initializes AI state machine and audio receivers"
+0x0057aa98,Actor_AcObjectBase_IsActive,Actor,done,Vtable slot +0x08: checks whether actor instance is active and valid in memory.
 0x005831A8,Audio_Bgm_StageOpusMgr_Init,Audio,done,Initializes StageOpusMgr singleton binds audio dispatch channels and sets initial volume state
 0x005832F8,Audio_Bgm_SwitchStageBgm,Audio,done,Crossfades and switches active stage BGM stream based on target location and stage ID
 0x0058392C,Audio_Bgm_ResolveStageId,Audio,done,"Maps game location flags to specific StageOpus BGM classes (Town, Tour, Island, Office, Club LOL)"
@@ -190,12 +296,21 @@ Address,Name,Subsystem,Status,Description
 0x00589F40,Audio_Bgm_SetTrackVolumeAndFade,Audio,done,Sets target volume and fade rate on active BGM voice channel
 0x005956c4,Town_ProcessShovelHitOnStone,Town,done,"Processes shovel hit on rock tile: checks rock type via Town_EvaluateRockTypeAndLuck, enqueues drop event into 4-slot queue."
 0x00596d80,Town_EvaluateRockTypeAndLuck,Town,done,"Evaluates stone visual types (0x71..0x7A), cancels coin drop if Bad Money Luck active (DAT_00952f68 == 1), returns rock action type (2 normal, 3 money rock, 4 breakable ore rock)."
+0x0059a550,Flora_BsFgProc_RenderDispatch,Town,done,Dispatches draw calls and animation updates for visible foreground objects
+0x0059b838,Flora_BsFgProc_SetupResources,Town,done,Allocates memory heaps for BsFgProc Setup Resource and MyDsnMgr
+0x0059bc3c,Flora_Tree_TriggerShakeAnimation,Town,done,Triggers tree shake animation from left or right with 24.0f impulse and 45.0f height
+0x0059c5ac,Flora_BsFgProc_InitFieldObjectAnimations,Town,done,Loads FgObjAnim.bcres and initializes outside field object animations
 0x0059ea7c,Town_SpawnRockHitReward,Town,done,"Spawns rewards around struck rock for up to 8 strikes (do..while i<8): routes to 8 adjacent open tiles (0x0085E0C8/0x0085E0E8), drops progressive Bells or gems if Silver Shovel / Ore Luck active."
 0x005B07B8,Msg_MsbtWrapper_Load,Script,done,Allocates wrapper descriptor and binds MSBT binary buffer pointer
+0x005b0838,Script_FlowNodeWrapperInit,Script,done,Initializes 8-byte FlowNodeWrapper stack struct with vtable 0x00906eb4 and node pointer
 0x005B0854,Msg_MsbfWrapper_Load,Script,done,Allocates wrapper descriptor and binds MSBF binary buffer pointer
 0x005B0870,Msg_MsbfWrapper_Destroy,Script,done,Releases MSBF wrapper descriptor and clears buffer references
 0x005B0898,Msg_MsbfWrapper_Clear,Script,done,Zeroes out internal wrapper buffer and state fields
 0x005b2fe0,Weather_MapStateIndexToWeatherType,Weather,done,Converts a raw state index (from FUN002F755C) into a weather type integer used by the record index formula in FUN001E63D
+0x005b3cec,Core_CheckStateHasPlayerRelativeCulling,Core,done,Checks bit 1 of state flag table DAT_00887F00 for the given state index (< 0xA5) to enable player-relative culling.
+0x005c1d38,Player_GetPlayerPosition,Player,done,Returns pointer to player 3D position vector (+0x14) for given player index 0..3.
+0x005c2364,Player_GetPlayerIdentityBuffer,Player,done,Retrieves 38-byte identity buffer for player slot index 0..3 from global table DAT_00AAC9A4.
+0x005c2428,Player_GetPlayerActorPointer,Player,done,Retrieves active AcPlayer* actor pointer from table DAT_00AAC994 for given player index 0..3.
 0x005c507c,Town_SendIsabelleAnniversaryReward,Town,done,Isabelle sends town tree anniversary commemorative mail Mail_SP_Secretary with sapling clock item 0x3042 attached.
 0x005c96a0,Core_IncrementNonZero64BitCounter,Core,done,"Increments a 64-bit counter (DAT005c96dc as {uint32 lo; uint32 hi;}) by 1, with special-case logic to skip the value 0 o"
 0x005c9760,Save_LoadLazySaveResource,Save,partial,c void FUN005c9760(void) { puVar1 = DAT005c97b4; // struct ptr if (DAT005c97b4[1] == 0) { // lazy-init check: not yet lo
@@ -206,7 +321,10 @@ Address,Name,Subsystem,Status,Description
 0x005ca4f4,Save_SaveObjectMasterConstructor,Save,partial,The primary C++ object constructor for the gardenplus.dat buffer. Called from FUN005c9dd4 with param1 = buffer + 0x80. C
 0x005CB34C,Mail_CreateSpecialLetter,Save,done,"Creates special system letter from template (e.g. Mail_SP_Postoffice) with recipient, stationery, item attachment, and queue flags."
 0x005ccdc8,Save_SaveBufferSubRegionConstructor,Save,partial,"Initialises the C++ object region immediately after the 167,936-byte raw data block in the save buffer. Called from FUN0"
+0x005cd040,Town_GetTileCollisionMaterialInfo,Town,done,Looks up 8-byte surface material descriptor in DAT_0095b730 for given collision byte ID.
+0x005cd194,Town_CheckCollisionAttributeBlocked,Town,done,"Checks DAT_0095c91e attribute table: returns 0 for walkable, 1 for barrier/cliff, 2 for water, 3 for water edge."
 0x005D3734,System_GetLanguageIndex,System,done,Resolves hardware region (Japan=0 USA=1 Europe=2) and language to return game language index (0..9) for MSBT localization
+0x005d4488,Script_MsbfExecuteCurrentNode,Script,done,Dispatches flowchart state machine execution: fetches active node and calls virtual handler based on node type
 0x005F2614,FlowSeq_ExecuteMessageNode,Script,done,Unpacks Type 1 message node binds dialogue string and opens villager text box with emotion animation
 0x005F29A4,FlowSeq_StepToNextNode,Script,done,Advances sequential MSBF flowchart node index or flags flow sequence completion
 0x005F2A4C,FlowSeq_StepBranchNode,Script,done,Evaluates boolean condition in MSBF branch node and transitions to appropriate destination node
@@ -214,9 +332,17 @@ Address,Name,Subsystem,Status,Description
 0x005F305C,FlowSeq_ExecuteActionNode,Script,done,Executes Type 2 action node in MSBF flowchart invoking receiver hook and advancing next node
 0x00600EE4,TalkEngine_ResetDialogueBuffer,Script,done,Resets active dialogue state machine clears string buffers and closes speech window
 0x00601664,TalkEngine_LoadActiveDialogue,Script,done,Loads localized UMSBT file for active villager personality selects language stream and binds to talk state
-0x006064bc,Save_PreCheckSaveBuffer,Save,in_progress,Called by FUN00300fdc immediately before returning the save buffer pointer. Purpose unknown - likely an assertion or val
+0x00604628,Town_GetAcreModelNameById,Town,done,"Resolves 16-bit Acre ID to RomFS model name string from master table at VA 0x0094D4C4 (total 361 entries, limit 0x169)."
+0x00604638,Town_IsOutdoorAcreId,Town,done,"Checks whether given acre ID belongs to outdoor town terrain (id < 0x109, 265 acres)."
+0x00604648,Town_IsIndoorAcreId,Town,done,"Checks whether given acre ID belongs to indoor room spaces (id - 0x109 < 0x60, 96 rooms)."
+0x00604660,Town_GetAcreCategoryCodeById,Town,done,Returns the 8-bit Acre Category code from DAT_0094da68 for a given 16-bit Acre ID.
+0x006064BC,Save_PreCheckSaveBuffer,Save,done,Validates mounted savefile size strictly equals 0x89B00 (563968 bytes = garden_plus.dat) and archive status is ready
 0x006079b8,Core_UiRenderingFunction,Core,partial,Performs rendering or UI operations using a sub-object at param1 + 0x18. Calls FUN00300fdc but discards the return value
+0x0060b60c,World_GetCylinderCurvatureParameters,Core,done,"Retrieves pointer to global cylinder curvature parameter block DAT_009AA614 (cylinder radius R, inverse scale, camera distance)."
+0x0060c118,Town_AddTileCornerHeights,Town,done,Vector adds the 4 16-bit corner heights of two 10-byte tile structures.
+0x0060c254,Town_CopyTileStruct10B,Town,done,"Copies 10-byte tile structure (4 corner ushorts, byte 8 collision type, byte 9 elevation/flags)."
 0x00611d34,Town_SetDefaultAcreId_109,Town,done,Sets uint16 acre ID to 0x109. Called for all 42 entries in the 7x6 TownAcres grid.
+0x006127ac,Town_ConstructFieldTownGrid,Town,done,"Constructs FieldTownGrid: 42 master acre IDs (84B), 20 playable acre tile grids (20,480B), and 20 grass wear grids (5,120B)."
 0x00612820,Town_InitTownGridAndAcres,Town,done,SOLVED TOWN ACRES RUNTIME HANDLER. Initializes 7x6 TownAcres (0x53484) and 5x4 playable acres.
 0x00612CD4,Player_Abd_DepositClamped,Player,done,"Adds deposit amount to ABD savings balance with overflow check, clamping to max limit (999,999,999 Bells)."
 0x0061494c,Weather_GetWeatherPatternData,Weather,partial,Returns a pointer to the global weather data source object. The object contains weather pattern records of size 0x8C (14
@@ -241,29 +367,60 @@ Address,Name,Subsystem,Status,Description
 0x0068b9bc,Player_AcPlayer_Draw,Player,done,"Renders player character model, applies texture swaps for facial expressions, and projects dynamic circular shadow with radius scaled by 13.0f."
 0x0068C0EC,Player_UpdateMovementPhysics,Player,done,Snaps player vertical elevation to town heightmap resolves collision against obstacles and updates physics
 0x0068C1FC,Player_ApplyVelocityAndRotation,Player,done,Rotates velocity vector by player facing angle and applies 3D displacement to position
+0x0068dd20,Player_Camera_CalculateLookAtMatrix,Player,done,Generates 4x3 LookAt camera matrix from Eye (+0x30) and Target (+0x24) with pitch/yaw rotations and cylinder curvature projection.
+0x0068e710,Player_Camera_UpdateDualViewports,Player,done,"Updates primary 3D top-screen viewport (+0x14) and secondary bottom-screen viewport (+0xDC), syncing CameraGame singleton DAT_0094F870."
 0x00690800,Player_ToolFunctor_ExecuteAction,Player,done,Dispatches resolved tool action animation and sound effect trigger
 0x006a0c58,Npc_BsNpcMgr_UpdateVillagers,Npc,done,"Manager tick iterating over town's 10 villager slots: updates wander pathfinding, home/outdoor presence, and interaction state."
 0x006A0D60,Npc_BsNpcMgr_ctor,Npc,done,"Constructs central BsNpcMgr manager (max 10 villagers, up to 14 on Main Street, 4x4 acre boundary clamping)"
 0x006a3578,Core_DispatchCroModule,Core,done,Dispatches .cro dynamic modules based on current game state flags. Called during scene transitions. Reads state via FUN0
 0x006a506c,Town_InitializeCurrentStateField,Town,done,"Initializes the active field/world map for current state transition, invoking Town_FieldFactory_CreateBuilderForState and setting active field pointers."
+0x006a5a34,Town_WorldPosToAcreAndTileCoords,Town,done,"Converts world coordinates (X, Z) into acre indices (stride 512) and tile coordinates (stride 32, 0..15)."
+0x006a8354,Town_GetTileTriangleVertices,Town,done,Selects sub-triangle within 32x32 tile quad by evaluating diagonal lines dx+dz and dz-dx.
 0x006BAD9C,Item_GetItemIdFromCategoryIndex,Museum,done,Converts museum category and relative index to global 16-bit ACNL item ID
 0x006BB3FC,Museum_InitDonationsSaveBlock,Museum,done,Clears 1372-byte museum save block at +0x6AE38: sets 274 dates to 2012-01-01 and zeroes 274 flags
 0x006BB544,Museum_ForceDonateTownSpecimen,Museum,done,Marks specimen as donated with special town flag (5) and sets current in-game date
 0x006BB660,Museum_DonateSpecimen,Museum,done,"Records donation by active player (1..4), writes packed date, checks wing completion, and updates catalog"
+0x006bc958,Save_Player_InitSlotRecord,Save,done,"Initializes 16 pocket slots, zeroes stack flags, and resets pocket wallet Bells balance to 0."
 0x006c478c,Town_CheckTileAllowsFloraGrowth,Town,done,Queries terrain tile collision type against soil bitmask DAT_0095cd1a to test if trees/flowers can grow.
+0x006c4b20,Town_GetTileCollisionType,Town,done,Resolves tile collision type byte from acre grid and returns normalized collision ID.
+0x006c5320,Town_GetGroundHeightAtWorldPos,Town,done,"Computes terrain ground height at world position (X, Z) using grd_jmp tile quad triangle planes and ramp interpolation."
+0x006c5528,Town_CheckTileCollisionBlocked,Town,done,"Checks if tile at world position is blocked by water, cliffs, or collision barriers via DAT_0095c91e."
+0x006cf1f0,Town_AcreModel_InitMaterialsAndUvAnimation,Town,done,Binds acre materials and activates river/ocean UV texture animation at 2.0f speed
 0x006d0eac,Core_GetStateTransitionContext,Core,partial,Simple one-liner getter. [audit 2026-09-07: prior doc's pointer-offset pattern and caller layout claims did not match live decompile — see functions/006D0EAC_*.md]
 0x006e1d70,Core_NetworkSessionObjectHandler,Core,partial,Reads fields from a large object at param1 (offsets 0x2768-0x27c6) and interacts with network-layer functions. Calls FUN
 0x006E3724,Player_Init,Player,done,Initializes AcPlayer actor instance transform model data and locomotion state machine
+0x006e3ca0,HumanAnim_RelocateAnimationResource,Actor,done,Resolves animation record and relocates skeletal animation resource
+0x006e3cc4,HumanAnim_UnloadAllAnimationBanks,Actor,done,Unloads all active animation banks and flushes pending resources
+0x006e3df4,HumanAnim_InitManagerAndLoadParamBin,Actor,done,Initializes HumanAnimManager singleton and loads AnimParam.bin across 14 banks
+0x006e4120,HumanAnim_UnbindBankAnimations,Actor,done,Unbinds 16-byte animation records for an animation bank
+0x006e4228,HumanAnim_BindBankAnimations,Actor,done,Binds skeletal animation tracks and facial blend tracks from CGFX DICT
+0x006e4558,HumanAnim_LoadBankBcres,Actor,done,Loads humanAnim%s.bcres container with 0x80 alignment into bank slot
+0x006e4748,HumanAnim_GetParamRecordByIndex,Actor,done,Retrieves 18-byte animation parameter from AnimParam.bin table
+0x006ee3cc,Gfx_Shadow_SubmitCircleShadow,Core,done,"Builds shadow projection matrix, applies sun angle shear, and enqueues circle/ellipse shadow into global shadow render queue DAT_00AC0854."
+0x006ee508,Gfx_Shadow_BuildTransformMatrix,Core,done,"Constructs 4x3 world transformation matrix for shadow ellipse from position, orientation angle, and radii."
 0x006eed70,Town_InitPlayableAcreTileGrid,Town,done,Initializes 16x16 tile grid (0x400 bytes) for a playable acre. Stride row*0x40 + col*4 (4B/tile)
 0x006F3F78,Villager_MoveIn_AssignPlayerSlot,Villager,partial,Finds first unoccupied town resident slot (0..9) and migrates newcomer data from queue (field-level semantics of migrated bytes unconfirmed
 0x006f4234,Save_PlayerRegionSubObjectInitializer,Save,done,Initialises the array of 10+1 sub-structs within a player's save region. Called once per player in FUN005c9dd4's 4-playe
+0x006f5840,Town_CalculateTrianglePlaneHeight,Town,done,"Calculates height Y at query point (X, Z) on 3D triangle plane using cross-product normal and plane equation."
 0x006f7c54,Core_GetStateSubObjectFlag4000,Core,done,Returns a state-specific sub-object if bit 0x4000 is set for the given state index. Used in FUN005B2FE0 to handle weathe
+0x006f7f48,Town_AcreGrid_BuildCompositeCollisionMap,Town,done,"Iterates town acres, checks Acre ID < 0x169 (361 models), queries Town_GetAcreModelNameById, and builds 128x128 composite traversability grid."
 0x0070d894,Town_UiStringBuilderForSaveFileLabels,Town,partial,[audit 2026-09-07: prior /garden.dat string-source claim did not match live decompile — see functions/0070D894_*.md]
+0x00710a1c,Actor_AcObjectBase_GetModelAnimationData,Actor,done,Vtable slot +0x68: returns 3D model and skeletal animation asset pointer for given species ID from master table DAT_00869160.
+0x00710c00,Actor_AcObjectBase_GetShadowYOffset,Actor,done,Vtable slot +0x84: default base implementation returns float 0.0f shadow Y-offset.
+0x00711bec,Save_Player_ValidateProfileCrc32,Save,done,Validates Section 1 (0x6B84 bytes) profile and appearance CRC32 checksum.
 0x00715550,Town_CalculatePlayerRemainingDebt,Town,done,"Calculates player outstanding house mortgage by summing built room tiers across 6 rooms (0x302 byte save records), adding 158k for Welcome amiibo Secret Storeroom (+0x5727), subtracting 10k down payment and repayments."
 0x007155e8,Town_GetHouseProgressionStage,Town,done,"Calculates house progression stage (0=tent, 1=initial 4x4, 2=6x6, 3=8x8, 4=2F added, 5..9=additional rooms count)."
+0x00719328,Save_Player_ValidateAllPlayerChecksums,Save,done,Validates Section 1 (0x6B84B) and Section 2 (0x38F4B) CRC32 checksums across all 4 player slots.
 0x0071ee44,Save_SaveBufferErrorAbort,Save,done,"Calls FUN00300fdc (result unused) then immediately calls the non-returning FUN002faec0. This is an error/abort path, not"
+0x0071F360,Town_HouseIsRoomExpansionPending,Town,done,Checks if house room has a pending construction/upgrade order (byte at +0x1F != 0)
 0x0071f3d4,Town_HouseIsRoomActive,Town,done,Checks if a house room is built and active (status byte at +0x1E != 1 and != 5).
 0x0071f3ec,Core_ReadStructArrayLevelField,Core,done,"Reads a single byte from a struct array: field +0x36 of element param2. Used to check ""level"" values for state sub-objec"
+0x00743cfc,Camera_CheckFrustumIntersection,Core,done,"Tests 3D bounding sphere against 6 camera viewing frustum planes (near, far, left, right, top, bottom)."
+0x00751be8,Town_HouseTestTileBitmapBit,Town,done,Tests 1-bit tile occupancy in 16x16 short bitmap: (*(ushort*)(ptr + (layer&1)*32 + (y&15)*2) >> (x&15)) & 1
+0x00754a80,Script_MsbfGetNodeParams16,Script,done,Unpacks two 16-bit parameter words from FLW3 node descriptor at offset +4
+0x00754a98,Script_MsbfGetNodeType,Script,done,"Returns FLW3 node type byte: 1=Message, 2=Action/Event, 3=Branch/Choice, 4=EntryPoint, 5=Subflow"
+0x00754aa4,Script_MsbfGetNodeSubType,Script,done,Returns FLW3 node subtype byte (flag / branch count)
+0x00754abc,Script_MsbfGetNodeParam,Script,done,Returns 32-bit parameter payload from FLW3 node descriptor at offset +4
 0x00756c34,Save_SerializeSaveBuffer_CalculateChecksums,Save,done,"Calls CalculateSubObjectChecksums across all save regions, then updates small map state."
 0x00756c54,Save_DeserializeSaveBuffer_ValidateChecksums,Save,done,Calls ValidateSubObjectChecksums to verify CRC32 of all save sub-objects on load.
 0x00756f20,Town_CalculateSubObjectChecksums,Town,done,Calculates CRC32 over 0x1E4D8 bytes of Field/Town data and writes it to buffer + 0x53424.
@@ -273,6 +430,20 @@ Address,Name,Subsystem,Status,Description
 0x0075711C,Villager_CheckSlotEmpty,Villager,done,Checks if relationship state bits [2:0] equal 0 (unassigned / empty resident slot)
 0x00757130,Villager_GetGiftExchangeTier,Villager,done,Extracts item/gift exchange tier (bits [4:3]) from player-villager relation byte +0x270.
 0x00757140,Villager_ComparePlayerIdentityWithResident,Villager,done,"Compares player TownID (+0x621B8), gender (+0x621CC), and UTF-16 town name against villager origin town to determine if player is hometown resident vs visitor."
+0x0075c190,World_CalculateCylinderCurvatureProjection,Core,done,"Transforms planar (X, Y, Z) coordinates onto cylindrical rolling horizon: X'=X, Y'=(Y+R)*cos(theta), Z'=(Y+R)*sin(theta) with camera distance correction."
+0x0075c310,World_CalculateCylinderCurvatureProjection_Origin,Core,done,"Origin-relative cylinder curvature transform: evaluates binary angle theta from Z*scale*182.04445 and sets Y'=(Y+R)*cos(theta), Z'=(Y+R)*sin(theta)."
+0x0075c620,Town_GetTileRawCollisionByte,Town,done,Returns byte 8 of 10-byte tile structure representing surface collision type.
+0x0075c648,Town_UnpackNorthTriangle,Town,done,"Unpacks 3 5-bit height values for center, (+16,-16) and (-16,-16) from ushort 0."
+0x0075c6bc,Town_UnpackSouthTriangle,Town,done,"Unpacks 3 5-bit height values for center, (-16,+16) and (+16,+16) from ushort 2."
+0x0075c730,Town_UnpackWestTriangle,Town,done,"Unpacks 3 5-bit height values for center, (-16,-16) and (-16,+16) from ushort 1."
+0x0075c7a0,Town_UnpackEastTriangle,Town,done,"Unpacks 3 5-bit height values for center, (+16,+16) and (+16,-16) from ushort 3."
+0x0075c834,Town_GetTileElevationLevel,Town,done,"Extracts elevation level tier (bits 0..1 of byte 9 in tile: 0=beach, 1=lower town, 2=upper town, 3=cliff)."
+0x0075c840,Town_GetTileCorner0Height,Town,done,Extracts corner 0 height ((ushort0 & 0x1F) << 3) from 10-byte tile structure.
+0x0075c850,Town_GetTileCorner2Height,Town,done,Extracts corner 2 height ((ushort2 & 0x1F) << 3) from 10-byte tile structure.
+0x0075c860,Town_GetTileCorner1Height,Town,done,Extracts corner 1 height ((ushort1 & 0x1F) << 3) from 10-byte tile structure.
+0x0075c870,Town_GetTileCorner3Height,Town,done,Extracts corner 3 height ((ushort3 & 0x1F) << 3) from 10-byte tile structure.
+0x0075c8a0,Town_IsTileFlat,Town,done,"Checks flat tile flag (bit 6 of byte 9 in 10-byte tile structure); when true, all 4 corners have identical height."
+0x0075d000,Save_GetActivePlayerIndexFromManager,Save,done,Reads active player index (+0x13268) from save/world manager struct (+0x13200).
 0x00766a5c,Item_ApplySilverShovelRockModifier,Item,done,Checks equipped tool for Silver Shovel (0x335B): sets bit flag param_2[1] |= 1 on rock object to enable multi-gem mineral drop.
 0x00767150,Villager_SetGiftExchangeStatus,Villager,done,Sets bits [4:3] of relationship state byte during item/present trades and records item ID
 0x00767B44,Item_GetFossilDinosaurGroupId,Museum,done,Reads multi-part dinosaur skeleton group ID from item metadata offset +0x12
@@ -299,4 +470,7 @@ Address,Name,Subsystem,Status,Description
 0x0076C72C,Museum_ValidateSpecimenIndex,Museum,done,"Validates specimen category (0..5) and category-relative index bounds (fossil:67, fish:72, diving:30, insect:72, art_p:25, art_s:8)"
 0x0076c7c8,Town_GetRoomExpansionCost,Town,done,"Returns Nook mortgage cost for building or expanding a house room (Main 39.8k/98k/198k/298k, 2F 298k/498k/598k, Basement 428k/498k/598k, Left/Right/Back 348k/498k/598k)."
 0x0076dfac,Save_VerifySaveFileCrc32,Save,partial,Verifies the CRC32 checksum of a save-file buffer. [audit 2026-09-07: length was wrongly claimed to be a variable-per-filetype DAT_ symbol; it's a hardcoded 0x25f8c at this call site — see functions/0076DFAC_*.md]
+0x0076e92c,Gfx_Anim_Thunk_RelocateSkeletalAnimation,Gfx,done,Thunk dispatcher for skeletal track relocation
+0x0076e96c,HumanAnim_GetAnimationRecordByIndex,Actor,done,Retrieves 16-byte animation record by index from 630-animation array
 0x007b0ba0,Core_GetAppServicePointer,Core,done,Fetches APT service handle for App module
+0x007ea090,Actor_Factory_CreateBsHandItem,Actor,done,Allocates 516 bytes and invokes constructor for BsHandItem

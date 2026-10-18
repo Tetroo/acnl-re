@@ -100,6 +100,36 @@ struct AcPlayer : public AcObjectBase {
     uint32_t pocket_selection;      // Active pocket inventory index
 };
 
+/**
+ * @brief Master metadata entry in table 0x00952FB0 (12 bytes per actor).
+ */
+struct ActorMetaEntry {
+    uint32_t actor_id;       // 0..668
+    uint32_t class_name_ptr; // 32-bit VA to ASCII class name (e.g. "BsHandItem")
+    uint32_t flags_heap;     // Category flags & heap identifier
+};
+static_assert(sizeof(ActorMetaEntry) == 12, "ActorMetaEntry must be 12 bytes");
+
+/**
+ * @brief Master factory entry in table 0x00954DA4 (8 bytes per actor).
+ */
+struct ActorFactoryEntry {
+    uint32_t ctor_ptr;       // Primary constructor / allocator VA
+    uint32_t dtor_ptr;       // Destructor / cleanup routine VA
+};
+static_assert(sizeof(ActorFactoryEntry) == 8, "ActorFactoryEntry must be 8 bytes");
+
+/**
+ * @brief Master actor registry singleton at 0x00974294.
+ */
+struct ActorRegistryDescriptor {
+    uint32_t meta_table;     // +0x00: 0x00952FB0
+    uint32_t factory_table;  // +0x04: 0x00954DA4
+    uint32_t total_count;    // +0x08: 0x29D (669 classes)
+};
+static_assert(sizeof(ActorRegistryDescriptor) == 12, "ActorRegistryDescriptor must be 12 bytes");
+
 #pragma pack(pop)
 
 } // namespace acnl
+

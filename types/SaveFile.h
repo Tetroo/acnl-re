@@ -59,7 +59,7 @@ struct VillagerRecord {
     uint16_t catchphrase[16];  // UTF-16 catchphrase string
     uint16_t housePosX;        // Town tile X coordinate
     uint16_t housePosZ;        // Town tile Z coordinate
-    uint8_t  padding[0x2518 - 42]; // Internal dialogue memory, furniture layout, letters
+    uint8_t  padding[0x2518 - 40]; // Internal dialogue memory, furniture layout, letters
 };
 static_assert(sizeof(VillagerRecord) == VILLAGER_SLOT_SIZE, "VillagerRecord must be exactly 9,496 bytes");
 

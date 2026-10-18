@@ -17,6 +17,32 @@ enum class WeatherType : uint32_t {
     Blizzard      = 6  // Heavy Snow / Blizzard (400 particles)
 };
 
+/**
+ * @brief Environment record from EnvironmentParameter.bin (140 bytes / 0x8C).
+ * 216 records = 9 groups x 24 hours.
+ */
+struct EnvironmentRecord {
+    uint32_t sky_primary_color;       // +0x00: Sky dome zenith / primary fog
+    uint32_t sun_light_color;         // +0x04: Direct sunlight / moon illumination
+    uint32_t ambient_light_color;     // +0x08: Ground/terrain ambient bounce
+    uint32_t shadow_tint_color;       // +0x0C: Shadow color tone
+    
+    struct {
+        uint8_t r, g, b, unused;
+    } color_channels[22];             // +0x10..0x67 (88 bytes)
+    
+    float    fog_start_distance;      // +0x68
+    float    fog_near_distance;       // +0x6C
+    float    fog_density_multiplier;  // +0x70
+    uint32_t sky_blend_mode;          // +0x74
+    float    cloud_layer_alpha;       // +0x78
+    float    sun_bloom_intensity;     // +0x7C
+    float    shadow_attenuation;      // +0x80
+    float    ambient_multiplier;      // +0x84
+    float    directional_multiplier;  // +0x88
+};
+static_assert(sizeof(EnvironmentRecord) == 0x8C, "EnvironmentRecord size mismatch");
+
 // Particle limits and interpolation constants
 namespace PrecipitationConfig {
     constexpr uint32_t LIGHT_RAIN_PARTICLES  = 32;   // 0x20
@@ -30,12 +56,12 @@ namespace PrecipitationConfig {
 // BsThunderMgr actor (actor ID 0x011A, class 0x0026, size 0x64 = 100 bytes)
 // Vtable: 0x008EC120
 struct BsThunderMgr {
-    void*     vtable;                     // +0x00: 0x008EC120
+    uint32_t  vtable;                     // +0x00: 0x008EC120 (32-bit ARM CTR pointer)
     uint8_t   pad_04[0x0F];               // +0x04..0x12
     uint8_t   minute_strike_map[60];      // +0x13: 1 byte per second of the minute (1 = strike, 0 = idle)
     uint8_t   cached_second;              // +0x4F: Current second tracker
     uint32_t  cached_time_lo;             // +0x50: Time snapshot lo
-    uint32_t  cached_time_mid;            // +0x54: Time snapshot mid
+    uint8_t   cached_time_mid[3];         // +0x54: Time snapshot mid (3 bytes)
     uint8_t   cached_hour;                // +0x57: Hour when schedule was generated
     uint8_t   cached_minute;              // +0x58: Minute when schedule was generated
     uint8_t   pad_59[7];                  // +0x59..0x5F
@@ -57,7 +83,7 @@ struct ShootingStarSlot {
 // BsShootingStarMgr actor (actor ID 0x0119, class 0x0025, size 0x3A4 = 932 bytes)
 // Vtable: 0x008F1410
 struct BsShootingStarMgr {
-    void*     vtable;                     // +0x00: 0x008F1410
+    uint32_t  vtable;                     // +0x00: 0x008F1410 (32-bit ARM CTR pointer)
     uint8_t   pad_04[0x194];              // +0x04..0x197
     uint8_t   minute_star_map[60];        // +0x198..0x1D3: 60-second star spawn map
     uint32_t  cached_time_lo;             // +0x1D4

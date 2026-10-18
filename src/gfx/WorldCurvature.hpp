@@ -2,7 +2,6 @@
 
 #include <cmath>
 #include "../../types/Actor.h"
-#include "../../types/WorldCurvature.h"
 
 namespace acnl::gfx {
 

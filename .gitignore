@@ -21,6 +21,10 @@ __pycache__/
 build/
 out/
 scratch/
+test/
+extracted_assets/
+*.exe
+*.png
 src/
 native/
 port/
@@ -36,6 +40,9 @@ Thumbs.db
 # Internal working memory / AI-agent instructions — Russian, not for public repo.
 # Kept local only per explicit decision (2026-09-07): never publish, even if repo goes public later.
 STATE.md
+PLAN.md
 GEMINI.md
 CLAUDE.md
 notes/
+*.log
+
