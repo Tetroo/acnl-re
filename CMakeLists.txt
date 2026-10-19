@@ -14,6 +14,7 @@ include_directories(
 # Core library sources
 set(ACNL_CORE_SOURCES
     src/core/RomfsLoader.cpp
+    src/core/VFS.cpp
     src/world/TownGenerator.cpp
     src/time/TimeManager.cpp
 )
@@ -22,4 +23,4 @@ add_library(acnl_core STATIC ${ACNL_CORE_SOURCES})
 
 # Executable test harness
 add_executable(acnl_town_gen src/main.cpp)
-target_link_libraries(acnl_town_gen PRIVATE acnl_core)
+target_link_libraries(acnl_town_gen PRIVATE acnl_core opengl32 gdi32)

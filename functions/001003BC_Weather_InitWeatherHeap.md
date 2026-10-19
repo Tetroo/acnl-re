@@ -1,75 +1,59 @@
 ---
 address: 0x001003BC
 tags: [function, weather, heap, init]
-status: understood
+status: partial
 ---
-# [[FUN_001003BC]] — WeatherHeap Init
+# `Weather_InitWeatherHeap` (0x001003BC)
 
-**Address:** `0x001003BC`  
-**Section:** `.text`  
-**Type:** Initialization  
+## 1. Overview
+- **Subsystem:** Weather
+- **Role:** Allocates the WeatherHeap block (30,208 bytes / `0x7600`) via a 3-part heap API and stores the resulting pointer in the global `DAT_00951c44`.
+- **Address:** `0x001003BC`
+- **Status:** `partial` — heap API functions (`FUN_002F6E48/5C/70`) not yet fully documented; callers not traced.
 
 ---
 
-## Signature
-```c
-undefined4 FUN_001003BC(undefined4 param_1);
-```
+## 2. Arguments
 
-## Decompiled
+| | Type | Notes |
+|---|---|---|
+| `param_1` | `undefined4` | Passed to allocator as 3rd arg — likely parent allocator or arena handle |
+
+## 3. Returns
+
+`DAT_00951c44` — pointer to the newly allocated WeatherHeap block (also stored in the global directly).
+
+## 4. Decompiled Implementation (Ghidra 12.1.3 — fresh run 2026-10-19)
+
 ```c
-undefined4 FUN_001003BC(undefined4 param_1)
+undefined4 Weather_InitWeatherHeap(undefined4 param_1)
 {
-    int iVar1;
-    undefined4 uVar2;
-    undefined1 auStack_18[12];
+  undefined4 uVar1;
+  undefined1 auStack_18[12];
 
-    uVar2 = FUN_002F6E48(auStack_18, "WeatherHeap");      // heap descriptor init
-    uVar2 = FUN_002F6E5C(0x7600, uVar2, param_1, 1, 0);  // allocate 30208 bytes
-    iVar1 = DAT_001003FC;
-    *(undefined4 *)(DAT_001003FC + 0x10) = uVar2;         // store heap ptr at object+0x10
-    FUN_002F6E70(auStack_18);                              // heap descriptor cleanup
-    return *(undefined4 *)(iVar1 + 0x10);                 // return stored ptr
+  uVar1 = FUN_002f6e48(auStack_18, "WeatherHeap"); // init heap descriptor on stack
+  DAT_00951c44 = FUN_002f6e5c(0x7600, uVar1, param_1, 1, 0); // allocate 30208 bytes
+  FUN_002f6e70(auStack_18);                          // release stack descriptor
+  return DAT_00951c44;
 }
 ```
 
-## Analysis
+> [!WARNING]
+> Предыдущая версия статьи (2026-03-21) содержала **неверный псевдокод** с `DAT_001003FC + 0x10` и дополнительными строками записи/возврата, которых не существует в реальном декомпиле. Обнаружено в аудите 2026-10-19 и исправлено.
 
-Allocates WeatherHeap (30208 bytes / `0x7600`). The pointer is **not** stored in a bare global — it is written into `DAT_001003FC + 0x10`, meaning WeatherHeap is a field at offset `+0x10` inside some parent object pointed to by `DAT_001003FC`. That parent object is likely a game-manager or scene-manager struct.
+## 5. Heap API pattern
 
-### Heap allocation pattern
-`FUN_002F6E48` / `FUN_002F6E5C` / `FUN_002F6E70` appear to be a 3-part heap API:
-- `48` — init a local heap descriptor
-- `5C` — allocate from it (`size, descriptor, allocator?, flag, flag`)
-- `70` — release the local descriptor
+| Адрес | Роль |
+|-------|------|
+| `FUN_002F6E48` | Init heap descriptor (stack-local) |
+| `FUN_002F6E5C` | Allocate block (`size, desc, allocator, flag, flag`) |
+| `FUN_002F6E70` | Release stack descriptor |
 
-## Parameters
+## 6. Open Questions
 
-| | Type | Notes |
-|-|------|-------|
-| `param_1` | `undefined4` | Passed to allocator as 3rd arg — likely parent allocator or arena |
-
-## Returns
-
-Pointer to allocated WeatherHeap block.
-
-## Writes
-
-`DAT_001003FC + 0x10` = WeatherHeap pointer
-
-## Calls
-
-| Address | Role |
-|---------|------|
-| `FUN_002F6E48` | Heap descriptor init |
-| `FUN_002F6E5C` | Heap allocate |
-| `FUN_002F6E70` | Heap descriptor cleanup |
-
-## Open Questions
-
-- Who calls [[FUN_001003BC]]? Xrefs not yet traced.
+- `FUN_002F6E48/5C/70` — полный хип-API не задокументирован. Требует отдельного исследования.
+- Кто вызывает `Weather_InitWeatherHeap`? Xrefs не трассированы.
 
 ## See also
 
-[[FUN_001009E4]] — paired cleanup  
 [[weather]] — system overview

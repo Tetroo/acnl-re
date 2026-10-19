@@ -1,5 +1,5 @@
 Address,Name,Subsystem,Status,Description
-0x001003bc,Weather_InitWeatherHeap,Weather,done,Initializes heap for weather sub-system
+0x001003bc,Weather_InitWeatherHeap,Weather,partial,Allocates WeatherHeap block (0x7600=30208 bytes) via heap API; stores ptr in DAT_00951c44. Heap API FUN_002f6e48/5c/70 not yet documented.
 0x00100684,Time_StateManagerUpdateTick,Time,partial,"Per-frame update tick for a state manager object. Flushes pending state transitions across multiple subsystems, then che"
 0x001009e4,Weather_CleanupWeatherHeap,Weather,done,Cleans up and destructs weather heap objects
 0x0010446c,Town_ProcessFloraTileGrid_SpawnFloraCallback,Town,done,"Beach seashell & flora spawner: picks 1 of 10 seashell species (0x208C..0x2095) via cumulative tables based on player item luck (Table 0 Bad, Table 1 Normal, Table 2 Good)."
@@ -344,7 +344,7 @@ Address,Name,Subsystem,Status,Description
 0x00611d34,Town_SetDefaultAcreId_109,Town,done,Sets uint16 acre ID to 0x109. Called for all 42 entries in the 7x6 TownAcres grid.
 0x006127ac,Town_ConstructFieldTownGrid,Town,done,"Constructs FieldTownGrid: 42 master acre IDs (84B), 20 playable acre tile grids (20,480B), and 20 grass wear grids (5,120B)."
 0x00612820,Town_InitTownGridAndAcres,Town,done,SOLVED TOWN ACRES RUNTIME HANDLER. Initializes 7x6 TownAcres (0x53484) and 5x4 playable acres.
-0x00612CD4,Player_Abd_DepositClamped,Player,done,"Adds deposit amount to ABD savings balance with overflow check, clamping to max limit (999,999,999 Bells)."
+0x00612CD4,Player_Abd_DepositClamped,Player,done,"Deposits funds into ABD savings account clamped to limit (hardcoded 999,999,999 in game callers); validates 0xBA checksum at +7 and decrypts via ROL32"
 0x0061494c,Weather_GetWeatherPatternData,Weather,partial,Returns a pointer to the global weather data source object. The object contains weather pattern records of size 0x8C (14
 0x0062e084,Weather_Thunk_ResolveWeatherType,Weather,partial,Not a thunk (audited 2026-09-07) - full duplicate of the 52x24 weather-type table lookup in FUN0062E094 but using current time singleton instead of explicit date param
 0x0062e094,Weather_ResolveWeatherType_52x24,Weather,partial,Resolves weather type byte from a 52x24 lookup table indexed by period index (0-51) and normalised hour (0-23). Called t
@@ -474,3 +474,5 @@ Address,Name,Subsystem,Status,Description
 0x0076e96c,HumanAnim_GetAnimationRecordByIndex,Actor,done,Retrieves 16-byte animation record by index from 630-animation array
 0x007b0ba0,Core_GetAppServicePointer,Core,done,Fetches APT service handle for App module
 0x007ea090,Actor_Factory_CreateBsHandItem,Actor,done,Allocates 516 bytes and invokes constructor for BsHandItem
+0x002FAAC0,Core_Bitwise_ShiftLeft64,Core,done,Standard ARM EABI 64-bit logical left shift helper (__aeabi_llsl); used for ROL32 balance obfuscation
+0x00612D80,Player_Abd_WithdrawClamped,Player,done,Withdraws funds from ABD savings account clamped to 0; validates checksum and decrypts balance before subtraction

@@ -4,7 +4,7 @@
 
 namespace acnl::symbols {
 
-    // Initializes heap for weather sub-system
+    // Allocates WeatherHeap block (0x7600=30208 bytes) via heap API; stores ptr in DAT_00951c44. Heap API FUN_002f6e48/5c/70 not yet documented.
     inline constexpr uintptr_t Weather_InitWeatherHeap = 0x001003bc;
 
     // Per-frame update tick for a state manager object. Flushes pending state transitions across multiple subsystems, then che
@@ -1039,7 +1039,7 @@ namespace acnl::symbols {
     // SOLVED TOWN ACRES RUNTIME HANDLER. Initializes 7x6 TownAcres (0x53484) and 5x4 playable acres.
     inline constexpr uintptr_t Town_InitTownGridAndAcres = 0x00612820;
 
-    // Adds deposit amount to ABD savings balance with overflow check, clamping to max limit (999,999,999 Bells).
+    // Deposits funds into ABD savings account clamped to limit (hardcoded 999,999,999 in game callers); validates 0xBA checksum at +7 and decrypts via ROL32
     inline constexpr uintptr_t Player_Abd_DepositClamped = 0x00612CD4;
 
     // Returns a pointer to the global weather data source object. The object contains weather pattern records of size 0x8C (14
@@ -1428,5 +1428,11 @@ namespace acnl::symbols {
 
     // Allocates 516 bytes and invokes constructor for BsHandItem
     inline constexpr uintptr_t Actor_Factory_CreateBsHandItem = 0x007ea090;
+
+    // Standard ARM EABI 64-bit logical left shift helper (__aeabi_llsl); used for ROL32 balance obfuscation
+    inline constexpr uintptr_t Core_Bitwise_ShiftLeft64 = 0x002FAAC0;
+
+    // Withdraws funds from ABD savings account clamped to 0; validates checksum and decrypts balance before subtraction
+    inline constexpr uintptr_t Player_Abd_WithdrawClamped = 0x00612D80;
 
 } // namespace acnl::symbols
