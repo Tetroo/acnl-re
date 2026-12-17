@@ -592,6 +592,12 @@ namespace acnl::symbols {
     // Generic backward iterator that calls a function pointer on each element from last to first. Used as the destructor patte
     inline constexpr uintptr_t Core_DestructorBackwardIterator = 0x002f7740;
 
+    // Standard ARM EABI optimized strcmp implementation (word-aligned fast path zero byte detection).
+    inline constexpr uintptr_t Core_Strcmp = 0x002FA6F8;
+
+    // Standard ARM EABI 64-bit logical left shift helper (__aeabi_llsl); used for ROL32 balance obfuscation
+    inline constexpr uintptr_t Core_Bitwise_ShiftLeft64 = 0x002FAAC0;
+
     // c int FUN002faec0(void) { FUN00606c24(); FUN006064bc(); return DAT002faedc + 0x80; }
     inline constexpr uintptr_t Core_ErrorAbortHandler = 0x002faec0;
 
@@ -610,8 +616,14 @@ namespace acnl::symbols {
     // Checks if an item slot is empty: return (*param_1 & 0x7FFF) == 0x7FFE
     inline constexpr uintptr_t Item_Slot_IsEmpty = 0x002fcb84;
 
+    // Reads byte +0x0A from Item.bin 30-byte record (via Item_GetParamRecord). Validates range <= 0x9A, returning category byte (e.g. 0x40/0x3C for flowers).
+    inline constexpr uintptr_t Item_GetCategoryFromRecord = 0x002fcbc4;
+
     // Checks if item slot holds furniture multi-tile marker: (*param_1 & 0x7FFF) == param_2 (0x7FF8..0x7FFB for 4 orientations)
     inline constexpr uintptr_t Item_Slot_IsOrientationMarker = 0x002fcbe8;
+
+    // Extracts bit 15 (*(ushort*)(param_1 + 2) >> 0xF) of town tile attribute word, indicating whether flower tile was watered today.
+    inline constexpr uintptr_t Town_FloraTile_GetWateredFlag = 0x002fcc00;
 
     // Core heap allocator operator new(size, heap, align) delegating to sead::Heap::alloc.
     inline constexpr uintptr_t Core_HeapAllocate = 0x002fd108;
@@ -667,6 +679,9 @@ namespace acnl::symbols {
     // Thunk redirecting to weather type calculation
     inline constexpr uintptr_t Weather_Thunk_ResolveWeatherType_Alt = 0x0030c2c8;
 
+    // Returns 1-byte tool/equipment subtype (0..0x31) from Item.bin record offset +0x0F (e.g. 2=Axe, 3=Rod, 4=Net, 5=Shovel, 6=Can, 7=Dandelion, 8=Umbrella, 10=Slingshot, 14=Balloon, 16=Drink, 30=Wetsuit, 43=KingTutMask).
+    inline constexpr uintptr_t Item_GetEquipSubtype = 0x003117e8;
+
     // Adds signed offsets (year/month/day/hour) to a date struct in-place. Uses 64-bit arithmetic internally for overflow hand
     inline constexpr uintptr_t Time_DateOffsetCalculator = 0x00312a5c;
 
@@ -721,6 +736,54 @@ namespace acnl::symbols {
     // Lockless ring-buffer reader for 3DS Touch Screen entries from HID shared memory (+0xA8), reading 6-byte records (x, y, touch)
     inline constexpr uintptr_t Core_Hid_ReadTouchEntries = 0x00483100;
 
+    // Universal nw::g3d submesh draw call: reads shapeIndex (+0x18) to look up ResShapeData (+0xC8), reads materialIndex (+0x1C) to activate material (+0x164), renders shape via 0x0048D20C, and emits display list commands (+0x68, size +0x6C).
+    inline constexpr uintptr_t Gfx_ResMesh_DrawMesh = 0x0048cf5c;
+
+    // Checks SubMesh skinMode (+0x08 != 2) and emits PICA200 bone matrix uniform commands (0x02C0/0x02C1).
+    inline constexpr uintptr_t Gfx_ResShape_EmitBoneMatrices = 0x0048d03c;
+
+    // Uploads PICA200 Fog LUT (0x00E6) or Fragment Lighting LUT (0x01C5) command list with DAT_00AE2F50 cache.
+    inline constexpr uintptr_t Gfx_Pica200_UploadLutCommands = 0x00498274;
+
+    // Initializes ResMaterialData array from CMDL (+0x284), sets dirty bit 0x80, and calls ResMaterial_ResolveTextureIndices
+    inline constexpr uintptr_t ResModel_InitializeMaterials = 0x004A4670;
+
+    // Loops 3 texture samplers (+0x274) in ResMaterialData and binds texture data when name matches candidate
+    inline constexpr uintptr_t ResMaterial_BindTextureByName = 0x004A4B5C;
+
+    // Loops over material texture samplers (+0x290 count, +0x294 array) and resolves texture indices by string name match
+    inline constexpr uintptr_t ResMaterial_ResolveTextureIndices = 0x004A4C80;
+
+    // Master initialization for ResModel: initializes skeleton (0x100), materials (0x80), and shapes (0x200), and validates polygon formats
+    inline constexpr uintptr_t ResModel_Initialize = 0x004A4FFC;
+
+    // Initializes ResShapeData geometry from CMDL (+0x288), calls ResShape_InitializeVertexBuffers and validates attribute formats
+    inline constexpr uintptr_t ResShape_Initialize = 0x004A65C4;
+
+    // Initializes 6 vertex stream buffers (+0x00 Pos, +0x04 Norm, +0x08 Tang, +0x0C Col, +0x10 UV0, +0x14 UV1) in ResShapeData
+    inline constexpr uintptr_t ResShape_InitializeVertexBuffers = 0x004A7244;
+
+    // Binds ResShape (shapeIndex at +0x18) and ResMaterial (matIndex at +0x1C) from ResModelData (+0xC8 shapes list, +0xC0 materials dict) and builds display list commands.
+    inline constexpr uintptr_t ResMesh_Initialize = 0x004A8834;
+
+    // Iterates models (+0xBC/+0xC0), shapes (+0xC4/+0xC8), and meshes (+0xB4/+0xB8) to initialize nw::g3d geometry.
+    inline constexpr uintptr_t ResModel_InitializeSubsystems = 0x004A8E94;
+
+    // Unwraps ResShader/ResMaterial wrapper (0x80000001 -> 0x80000002) to return raw material pointer.
+    inline constexpr uintptr_t ResMaterial_ResolveMaterialObject = 0x004A9098;
+
+    // Packs PICA200 vertex attribute buffer formats and fixed attributes (registers 0x0202, 0x02BB, 0x0205) into GPU command list.
+    inline constexpr uintptr_t Gfx_Pica200_BuildAttribGpuCommands = 0x004b0fb0;
+
+    // Emits PICA200 AlphaTest (0x0104), Blend (0x0100..0x0102), ColorOp (0x0111) and dispatches TEV stage setup.
+    inline constexpr uintptr_t Gfx_Material_EmitFragOpAndTev = 0x004b7554;
+
+    // Emits PICA200 blend factors/equation (0x0100, 0x0101) or logic op (0x0102) from material blend descriptor.
+    inline constexpr uintptr_t Gfx_Material_EmitBlendCommands = 0x004b7c70;
+
+    // Packs up to 6 PICA200 TevStage combiners (0xC0..0xF8), buffer color (0xFD), and buffer update (0xE0).
+    inline constexpr uintptr_t Gfx_Material_EmitTevStages = 0x004b8480;
+
     // Cyclic UV texture animation frame wrapping using fmodf and floorf
     inline constexpr uintptr_t Gfx_Anim_WrapFrameLoop = 0x004d3b60;
 
@@ -753,6 +816,15 @@ namespace acnl::symbols {
 
     // Advances animation frame by delta with dirty flag tracking
     inline constexpr uintptr_t Gfx_Anim_AdvanceFrame = 0x004eda24;
+
+    // Sets PICA200 TevStage (0..5) Constant Color in Material/TexEnv (+0x74 float and +0xe8 uint32, marks dirty +0x2c8)
+    inline constexpr uintptr_t Gfx_SetTevStageConstantColor = 0x004F1C68;
+
+    // Converts 4 RGBA uint8 bytes (0..255) to float and calls Gfx_SetTevStageConstantColor for specified stage
+    inline constexpr uintptr_t Gfx_SetTevStageConstantColorRgbaBytes = 0x004F1DA0;
+
+    // Wraps ResMaterial_BindTextureByName for material pointer with texture name and texture data pointers
+    inline constexpr uintptr_t ResMaterial_BindTexture = 0x004F1F48;
 
     // Fetches 12-byte metadata entry for given actor index (bounds-checked against 669)
     inline constexpr uintptr_t Actor_GetActorMetaByIndex = 0x0051FD40;
@@ -792,6 +864,15 @@ namespace acnl::symbols {
 
     // Initializes 0x198-byte font slot descriptor and constructs nw::font::ResFont instance at +0x178
     inline constexpr uintptr_t Font_InitFontSlotDescriptor = 0x0052D964;
+
+    // Resolves 3D model name in FgItemOutside/FgItemInside by indexing 12-byte table at 0x00877024 via drop type ID from Item.bin (+0x0B). Fallback is fg_apple_out.
+    inline constexpr uintptr_t Item_ResolveDropModelName = 0x00535138;
+
+    // Returns pointer to 30-byte item parameter record from Item/Param/Item.bin buffer (DAT_00a17390) for given itemIndex (DAT_00a17390 + itemIndex * 0x1E, bounds check < 0x172B).
+    inline constexpr uintptr_t Item_GetParamRecord = 0x00535200;
+
+    // Maps 16-bit Item ID to 3D model name string via DAT_00870950 table (itemIndex = (itemId & 0x7FFF) - 0x2000, bounds check < 0x172B), formats 'Item/Model/%s.bcres', and loads BCRES resource via 0x004ED5B4.
+    inline constexpr uintptr_t Item_LoadModelByItemId = 0x005360b0;
 
     // Central master per-frame HID input poller for gamepad, circle pad, gyro, and touch screen
     inline constexpr uintptr_t Core_Input_PollAllDevices = 0x0053f5b0;
@@ -888,6 +969,18 @@ namespace acnl::symbols {
 
     // Sets target volume and fade rate on active BGM voice channel
     inline constexpr uintptr_t Audio_Bgm_SetTrackVolumeAndFade = 0x00589F40;
+
+    // Initializes 3D transform of dropped ground item: centers at tile +16.0f, samples ground height, applies 1.0f scale (or table offset for flora/shells), sets shadow flags at +0x74.
+    inline constexpr uintptr_t Item_SetupDropActorTransform = 0x0058eaf8;
+
+    // Renders ground item actor: constructs 4x3 model matrix via Math_Matrix4x3, dispatches mesh draw call for FgItemOutside model, and projects shadow blob.
+    inline constexpr uintptr_t Item_RenderDropActor = 0x0058f2f0;
+
+    // Loops through all ResMesh entries of a 3D model instance (+0x108), reads meshCount (+0xB4) and relative pointer (+0xB8) from ResModelData, and calls Gfx_ResMesh_DrawMesh (0x0048CF5C) for each submesh.
+    inline constexpr uintptr_t Flora_BsFgProc_RenderMultiMesh = 0x0058f6b0;
+
+    // Spawns ground drop actor on tile: handles special items (cracks, holes, present wrapping), reads Item.bin param record, resolves model name via Item_ResolveDropModelName, sets up actor.
+    inline constexpr uintptr_t Item_SpawnGroundDropOnTile = 0x0058f778;
 
     // Processes shovel hit on rock tile: checks rock type via Town_EvaluateRockTypeAndLuck, enqueues drop event into 4-slot queue.
     inline constexpr uintptr_t Town_ProcessShovelHitOnStone = 0x005956c4;
@@ -1042,6 +1135,9 @@ namespace acnl::symbols {
     // Deposits funds into ABD savings account clamped to limit (hardcoded 999,999,999 in game callers); validates 0xBA checksum at +7 and decrypts via ROL32
     inline constexpr uintptr_t Player_Abd_DepositClamped = 0x00612CD4;
 
+    // Withdraws funds from ABD savings account clamped to 0; validates checksum and decrypts balance before subtraction
+    inline constexpr uintptr_t Player_Abd_WithdrawClamped = 0x00612D80;
+
     // Returns a pointer to the global weather data source object. The object contains weather pattern records of size 0x8C (14
     inline constexpr uintptr_t Weather_GetWeatherPatternData = 0x0061494c;
 
@@ -1081,6 +1177,9 @@ namespace acnl::symbols {
     // Tests equipped tool target flags against interaction candidate resolving shovel dig fish water or bug net catch action
     inline constexpr uintptr_t Player_ResolveToolActionTarget = 0x0064BE70;
 
+    // Dispatches Player FSM state transitions across 235 states (0xEB). Invokes on_exit handler (&DAT_00842644 + oldState * 0x1C), updates param_1 + 0x1A9, invokes on_enter handler (&DAT_00842634 + newState * 0x1C), and triggers post-transition hooks.
+    inline constexpr uintptr_t Player_Fsm_TransitionState = 0x0064c100;
+
     // Computes player world transform matrix and enqueues matrix to the active scene draw list
     inline constexpr uintptr_t Player_BuildWorldMatrix = 0x0064F26C;
 
@@ -1089,6 +1188,15 @@ namespace acnl::symbols {
 
     // Evaluates locomotion state machine transitioning between walk run net sneak swim and dive states
     inline constexpr uintptr_t Player_UpdateStateMachine = 0x006540B8;
+
+    // FSM State 0x9F (Tumble / Trip) Update Handler: Keyframe 9.0 plays impact dust/sound 0x1000542. At 11.0 balloon detaches into sky. At 6.0 takeout drink spills into puddle actor 0x207. On animation end, transitions to stand-up recovery anim (0xE9..0xEC).
+    inline constexpr uintptr_t Player_State_Tumble_OnUpdate = 0x0065546c;
+
+    // FSM State 0x9F (Tumble / Trip) Exit Handler: Cleans up spilled puddle actors at +0x1348, resets tumble flags and motion state.
+    inline constexpr uintptr_t Player_State_Tumble_OnExit = 0x00657e50;
+
+    // FSM State 0x9F (Tumble / Trip) Enter Handler: Plays anim 0xE6 (bare), 0xE7 (rod/net/umbrella), or 0xE8 (bag). Invalids/drops Takeout Drink (0x10) or Balloon (0x0E) from hand.
+    inline constexpr uintptr_t Player_State_Tumble_OnEnter = 0x0065f5cc;
 
     // Validates terrain height and collision obstacles ahead at 24.0f distance before executing trip. If unobstructed, triggers locomotion action 0x9F (flat fall tumble).
     inline constexpr uintptr_t Player_ExecuteTumbleTransition = 0x00663F08;
@@ -1114,8 +1222,8 @@ namespace acnl::symbols {
     // Updates primary 3D top-screen viewport (+0x14) and secondary bottom-screen viewport (+0xDC), syncing CameraGame singleton DAT_0094F870.
     inline constexpr uintptr_t Player_Camera_UpdateDualViewports = 0x0068e710;
 
-    // Dispatches resolved tool action animation and sound effect trigger
-    inline constexpr uintptr_t Player_ToolFunctor_ExecuteAction = 0x00690800;
+    // Destructor / cleanup handler for g3d::ResourceLink. Restores DAT_0090171c, releases split resource buffers.
+    inline constexpr uintptr_t Gfx_g3d_ResourceLink_Dtor = 0x00690800;
 
     // Manager tick iterating over town's 10 villager slots: updates wander pathfinding, home/outdoor presence, and interaction state.
     inline constexpr uintptr_t Npc_BsNpcMgr_UpdateVillagers = 0x006a0c58;
@@ -1131,6 +1239,9 @@ namespace acnl::symbols {
 
     // Converts world coordinates (X, Z) into acre indices (stride 512) and tile coordinates (stride 32, 0..15).
     inline constexpr uintptr_t Town_WorldPosToAcreAndTileCoords = 0x006a5a34;
+
+    // Converts integer tile coordinates (tileX, tileY) to continuous world coordinates: X = tileX * 32.0f + 16.0f, Z = tileY * 32.0f + 16.0f, Y = getGroundElevation.
+    inline constexpr uintptr_t Town_TileCoordToWorldPos = 0x006a5e04;
 
     // Selects sub-triangle within 32x32 tile quad by evaluating diagonal lines dx+dz and dz-dx.
     inline constexpr uintptr_t Town_GetTileTriangleVertices = 0x006a8354;
@@ -1252,6 +1363,9 @@ namespace acnl::symbols {
     // Reads a single byte from a struct array: field +0x36 of element param2. Used to check "level" values for state sub-objec
     inline constexpr uintptr_t Core_ReadStructArrayLevelField = 0x0071f3ec;
 
+    // Packs 4 RGBA floats [0.0..1.0] into 32-bit packed RGBA8 uint32 for PICA200 TexEnv registers
+    inline constexpr uintptr_t Gfx_PackRgbaFloatToU32 = 0x0073592C;
+
     // Tests 3D bounding sphere against 6 camera viewing frustum planes (near, far, left, right, top, bottom).
     inline constexpr uintptr_t Camera_CheckFrustumIntersection = 0x00743cfc;
 
@@ -1348,6 +1462,9 @@ namespace acnl::symbols {
     // Reads multi-part dinosaur skeleton group ID from item metadata offset +0x12
     inline constexpr uintptr_t Item_GetFossilDinosaurGroupId = 0x00767B44;
 
+    // Extracts 0-based item index from 16-bit Item ID by masking bit 15 (*param_1 & ~0x8000) and subtracting base offset 0x2000, validating range < 0x172B (5931 items). Returns -1 on invalid item ID.
+    inline constexpr uintptr_t Item_GetIndexFromItemId = 0x00767db8;
+
     // Maps specimen category and index to specific 3D exhibit room scene ID (0x4A..0x54)
     inline constexpr uintptr_t Item_GetMuseumExhibitRoomId = 0x0076AC9C;
 
@@ -1428,11 +1545,5 @@ namespace acnl::symbols {
 
     // Allocates 516 bytes and invokes constructor for BsHandItem
     inline constexpr uintptr_t Actor_Factory_CreateBsHandItem = 0x007ea090;
-
-    // Standard ARM EABI 64-bit logical left shift helper (__aeabi_llsl); used for ROL32 balance obfuscation
-    inline constexpr uintptr_t Core_Bitwise_ShiftLeft64 = 0x002FAAC0;
-
-    // Withdraws funds from ABD savings account clamped to 0; validates checksum and decrypts balance before subtraction
-    inline constexpr uintptr_t Player_Abd_WithdrawClamped = 0x00612D80;
 
 } // namespace acnl::symbols

@@ -27,11 +27,10 @@ enum class LocomotionState : uint8_t {
     Walk        = 0x18,  ///< Walking (analog stick tilt < 0.8)
     Run         = 0x47,  ///< Running (Hold B / L / R, scuffs grass, scares fish/bugs)
     SneakNet    = 0x22,  ///< Creeping with net held ready (Hold A with Net equipped)
-    Tripping    = 0x55,  ///< Tumbling/falling flat on ground (Bad Luck / King Tut Mask)
     PitfallTrap = 0x6E,  ///< Trapped in buried pitfall seed hole
     CliffJump   = 0x9D,  ///< Vaulting off town cliff into ocean
     Swimming    = 0x9E,  ///< Floating/paddling on ocean surface with wetsuit
-    Diving      = 0x9F   ///< Submerged underwater searching for sea creatures
+    Tripping    = 0x9F   ///< Tumbling/falling flat on ground (Bad Luck / King Tut Mask) - [TOOL] 0x00663F08
 };
 
 inline constexpr float kSpeedWalk  = 1.50f;  ///< Standard walking velocity
@@ -58,7 +57,7 @@ enum class LuckLevel : int8_t {
     SuperGoodLuck =  2
 };
 
-inline constexpr uint16_t kItemKingTutMask = 0x21A5; ///< Headwear item ID forcing tripping
+inline constexpr uint16_t kItemKingTutMask = 0x28B8; ///< Headwear item ID forcing tripping ([TOOL] 0x00653EB0, literal pool 0x0065407C)
 
 // ============================================================================
 // 3. Tool Action Interaction Flags (AcPlayer::ToolFunctor)

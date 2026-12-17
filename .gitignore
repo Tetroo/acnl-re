@@ -19,6 +19,7 @@ __pycache__/
 
 # Build output & native port drafts
 build/
+recomp/build/
 out/
 scratch/
 test/
@@ -41,6 +42,8 @@ Thumbs.db
 # Kept local only per explicit decision (2026-09-07): never publish, even if repo goes public later.
 STATE.md
 PLAN.md
+recomp/PLAN.md
+recomp/ARCHITECTURE.md
 GEMINI.md
 CLAUDE.md
 notes/
