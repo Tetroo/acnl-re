@@ -55,13 +55,24 @@ uniform vec3  u_LightDir;
 uniform vec3  u_CameraPos;
 uniform vec3  u_LightDiffuse;
 uniform vec3  u_LightAmbient;
+uniform vec3  u_LightSpecular0;
+uniform vec3  u_LightSpecular1;
 uniform vec4  u_MatEmission;
 uniform vec4  u_MatAmbient;
 uniform vec4  u_MatDiffuse;
 uniform vec4  u_MatSpecular0;
+uniform vec4  u_MatSpecular1;
 uniform int   u_EnableFragLighting;
 uniform sampler2D u_LutD0;
 uniform int   u_HasLutD0;
+uniform int   u_LutD0Input;
+uniform float u_LutD0Scale;
+uniform int   u_LutD0Signed;
+uniform sampler2D u_LutD1;
+uniform int   u_HasLutD1;
+uniform int   u_LutD1Input;
+uniform float u_LutD1Scale;
+uniform int   u_LutD1Signed;
 
 // TEV 6 stages (packed uniforms)
 // Each stage: ivec4(src0, src1, src2, combineOp) and ivec4(op0, op1, op2, scale)
@@ -164,6 +175,28 @@ vec2 evalTexCoord(int idx) {
     );
 }
 
+float getLutInput(int sel, vec3 N, vec3 L, vec3 V, vec3 H) {
+    if (sel == 0) return dot(N, H); // NH
+    if (sel == 1) return dot(V, H); // VH
+    if (sel == 2) return dot(N, V); // NV
+    if (sel == 3) return dot(L, N); // LN
+    return dot(N, H);
+}
+
+float samplePicaLut(sampler2D lutTex, float x, int isSigned) {
+    float idx;
+    if (isSigned == 0) {
+        idx = clamp(abs(x), 0.0, 1.0) * 255.0;
+    } else {
+        if (x >= 0.0) {
+            idx = clamp(x, 0.0, 1.0) * 127.0;
+        } else {
+            idx = clamp(256.0 + clamp(x, -1.0, 0.0) * 128.0, 128.0, 255.0);
+        }
+    }
+    return texture(lutTex, vec2((idx + 0.5) / 256.0, 0.5)).r;
+}
+
 void main() {
     vec4 t0 = (u_HasTex0 != 0) ? texture(u_Tex0, evalTexCoord(0)) : vec4(1.0);
     vec4 t1 = (u_HasTex1 != 0) ? texture(u_Tex1, evalTexCoord(1)) : vec4(1.0);
@@ -177,19 +210,22 @@ void main() {
         vec3 N = normalize(v_Normal);
         vec3 L = normalize(u_LightDir);
         vec3 V = normalize(u_CameraPos - v_WorldPos);
-        float ndotl = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
-        float diffFactor = ndotl;
-        if (u_HasLutD0 != 0) {
-            diffFactor = texture(u_LutD0, vec2(clamp(ndotl, 0.0, 1.0), 0.5)).r;
-        }
+        vec3 H = normalize(L + V);
+        float ndotl = max(dot(N, L), 0.0);
         vec3 amb = u_MatEmission.rgb + u_MatAmbient.rgb * u_LightAmbient;
-        vec3 dif = u_MatDiffuse.rgb * u_LightDiffuse * diffFactor;
+        vec3 dif = u_MatDiffuse.rgb * u_LightDiffuse * ndotl;
         fragPrim = vec4(clamp(amb + dif, 0.0, 1.0), u_MatDiffuse.a);
 
-        vec3 H = normalize(L + V);
-        float ndoth = max(dot(N, H), 0.0);
-        float spec = pow(ndoth, 24.0) * 0.12;
-        fragSec = vec4(clamp(u_MatSpecular0.rgb * spec, 0.0, 1.0), 1.0);
+        vec3 specSum = vec3(0.0);
+        if (u_HasLutD0 != 0) {
+            float d0 = samplePicaLut(u_LutD0, getLutInput(u_LutD0Input, N, L, V, H), u_LutD0Signed) * u_LutD0Scale;
+            specSum += u_MatSpecular0.rgb * u_LightSpecular0 * d0;
+        }
+        if (u_HasLutD1 != 0) {
+            float d1 = samplePicaLut(u_LutD1, getLutInput(u_LutD1Input, N, L, V, H), u_LutD1Signed) * u_LutD1Scale;
+            specSum += u_MatSpecular1.rgb * u_LightSpecular1 * d1;
+        }
+        fragSec = vec4(clamp(specSum, 0.0, 1.0), 1.0);
     }
 
     vec4 prev = primCol;

@@ -107,9 +107,17 @@ struct TexCoordConfig {
     float matRow1[3] = { 0.0f, 1.0f, 0.0f }; // m10, m11, m13
 };
 
+struct LutSlotConfig {
+    bool enabled = false;
+    uint32_t inputSelect = 0; // 0=NH, 1=VH, 2=NV, 3=LN, 4=SP, 5=CP
+    uint32_t scaleId = 0;     // 0=1.0, 1=2.0, 2=4.0, 3=8.0, 6=0.25, 7=0.5
+};
+
 struct PicaMaterialState {
     TevStageConfig stages[6];
     TexCoordConfig texCoords[3];
+    LutSlotConfig  lutD0;
+    LutSlotConfig  lutD1;
     float texEnvBufferColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 
     // Fragment Lighting / Material Colors

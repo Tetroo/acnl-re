@@ -29,9 +29,17 @@ struct CgfxTexture {
     std::vector<uint8_t> rgba;
 };
 
+struct CgfxLut {
+    std::string name;
+    bool isSigned = false; // +0x08: 0 -> ABS mode (0..255), 1 -> signed mode (0..127 for >=0, 128..255 for <0)
+    float table[256] = {};
+};
+
 struct CgfxMaterial {
     std::string name;
     std::string texNames[3];
+    std::string lutD0Name;
+    std::string lutD1Name;
     hle::pica200::PicaCmdDecoder::SamplerConfig samplers[3];
     hle::pica200::PicaMaterialState picaState;
 };
@@ -125,6 +133,7 @@ private:
 
 public:
     std::vector<CgfxTexture> textures;
+    std::vector<CgfxLut>     luts;
     std::vector<CgfxModel>   models;
 
     bool loadFromFile(const std::string& path) {
@@ -140,6 +149,7 @@ public:
 
     bool parse() {
         textures.clear();
+        luts.clear();
         models.clear();
         m_dataBlockOffset = 0;
         if (m_data.size() < 0x40 || std::memcmp(m_data.data(), "CGFX", 4) != 0) return false;
@@ -151,11 +161,65 @@ public:
         }
         if (m_dataBlockOffset == 0) return false;
         parseTextures();
+        parseLuts();
         parseModels();
         return true;
     }
 
 private:
+    void parseLuts() {
+        // DATA slot 2 (+0x18 count, +0x1C relPtr) -> DICT of ResLookupTableSet
+        uint32_t setCount = readU32(m_dataBlockOffset + 0x18);
+        int32_t  setRel   = readS32(m_dataBlockOffset + 0x1C);
+        if (setCount == 0 || setRel == 0) return;
+
+        size_t setDict = (m_dataBlockOffset + 0x1C) + setRel;
+        if (setDict + 12 > m_data.size() || std::memcmp(m_data.data() + setDict, "DICT", 4) != 0) return;
+
+        uint32_t numSets = readU32(setDict + 8);
+        for (uint32_t si = 1; si <= numSets; ++si) {
+            size_t snp = setDict + 12 + si * 16;
+            if (snp + 16 > m_data.size()) break;
+            int32_t sdRel = readS32(snp + 12);
+            size_t lutSet = (snp + 12) + sdRel;
+            if (lutSet + 0x20 > m_data.size()) continue;
+
+            uint32_t lCnt = readU32(lutSet + 0x18);
+            int32_t  lRel = readS32(lutSet + 0x1C);
+            if (lCnt == 0 || lRel == 0) continue;
+
+            size_t lDict = (lutSet + 0x1C) + lRel;
+            if (lDict + 12 > m_data.size() || std::memcmp(m_data.data() + lDict, "DICT", 4) != 0) continue;
+
+            uint32_t numLuts = readU32(lDict + 8);
+            for (uint32_t li = 1; li <= numLuts; ++li) {
+                size_t lnp = lDict + 12 + li * 16;
+                if (lnp + 16 > m_data.size()) break;
+                int32_t lsRel = readS32(lnp + 8);
+                int32_t ldRel = readS32(lnp + 12);
+                std::string lName = readString((lnp + 8) + lsRel);
+                size_t lutObj = (lnp + 12) + ldRel;
+                if (lutObj + 0x14 > m_data.size()) continue;
+
+                CgfxLut lut;
+                lut.name = lName;
+                lut.isSigned = (m_data[lutObj + 0x08] != 0);
+                uint32_t cmdLen = readU32(lutObj + 0x0C);
+                int32_t  cmdRel = readS32(lutObj + 0x10);
+                size_t   cmdOff = (lutObj + 0x10) + cmdRel;
+                // Verified against Gfx_Pica200_UploadLutCommands (0x00498274):
+                // cmdOff[0] = entry 0, cmdOff[1] = 0x0fff01c8, cmdOff[2..256] = entries 1..255
+                if (cmdLen >= 257 * 4 && cmdOff + 257 * 4 <= m_data.size()) {
+                    lut.table[0] = static_cast<float>(readU32(cmdOff) & 0xFFF) / 4095.0f;
+                    for (int e = 1; e < 256; ++e) {
+                        uint32_t w = readU32(cmdOff + (1 + e) * 4);
+                        lut.table[e] = static_cast<float>(w & 0xFFF) / 4095.0f;
+                    }
+                    luts.push_back(std::move(lut));
+                }
+            }
+        }
+    }
     void parseTextures() {
         uint32_t texCount = readU32(m_dataBlockOffset + 0x10);
         int32_t  texRel   = readS32(m_dataBlockOffset + 0x14);
@@ -257,6 +321,33 @@ private:
                 uint32_t tailWords[10] = {};
                 for (size_t w = 0; w < maxTailWords; ++w) tailWords[w] = readU32(tailStart + w * 4);
                 hle::pica200::PicaCmdDecoder::executeStream(tailWords, maxTailWords, st);
+
+                // Parse SHDR + 0x28 FragmentLightingTable (verified against Gfx_Material_UploadLightingLuts @ 0x004B06E4)
+                // param_2[3] = D0 (slot 0), param_2[4] = D1 (slot 1)
+                int32_t ltRel = readS32(shdr + 0x28);
+                if (ltRel != 0) {
+                    size_t lt = (shdr + 0x28) + ltRel;
+                    auto parseLutSlot = [&](size_t slotIdx, hle::pica200::LutSlotConfig& outCfg, std::string& outName) {
+                        if (lt + (slotIdx + 1) * 4 > m_data.size()) return;
+                        int32_t r = readS32(lt + slotIdx * 4);
+                        if (r == 0) return;
+                        size_t entry = (lt + slotIdx * 4) + r;
+                        if (entry + 12 > m_data.size()) return;
+                        outCfg.enabled     = true;
+                        outCfg.inputSelect = readU32(entry + 0) & 0xFF;
+                        outCfg.scaleId     = readU32(entry + 4) & 0xFF;
+                        int32_t refRel     = readS32(entry + 8);
+                        if (refRel != 0) {
+                            size_t ref = (entry + 8) + refRel;
+                            if (ref + 12 <= m_data.size()) {
+                                int32_t tblRel = readS32(ref + 8);
+                                if (tblRel != 0) outName = readString((ref + 8) + tblRel);
+                            }
+                        }
+                    };
+                    parseLutSlot(3, st.lutD0, mat.lutD0Name);
+                    parseLutSlot(4, st.lutD1, mat.lutD1Name);
+                }
             }
         }
 

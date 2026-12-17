@@ -1,4 +1,5 @@
 Address,Name,Subsystem,Status,Description
+0x00100024,Core_Crt_ZeroBss,Core,done,Clears .bss section (0x00981740..0x00AF7494) during CRT startup.
 0x001003bc,Weather_InitWeatherHeap,Weather,partial,Allocates WeatherHeap block (0x7600=30208 bytes) via heap API; stores ptr in DAT_00951c44. Heap API FUN_002f6e48/5c/70 not yet documented.
 0x00100684,Time_StateManagerUpdateTick,Time,partial,"Per-frame update tick for a state manager object. Flushes pending state transitions across multiple subsystems, then che"
 0x001009e4,Weather_CleanupWeatherHeap,Weather,done,Cleans up and destructs weather heap objects
@@ -9,6 +10,9 @@ Address,Name,Subsystem,Status,Description
 0x00114e10,Town_AdvanceFloraGrowthForPlayableAcres,Town,partial,"AUDIT 2026-09-07: does NOT iterate all 20 acres -- picks ONE random eligible acre via bounded RNG and processes it via Town_ProcessFloraTileGrid, then returns early. See systems/flora-growth.md."
 0x001175bc,Town_BsGrowUp_UpdateDailyFloraGrowth,Town,done,Main daily flora tick: checks rain/snow weather to auto-water all flowers and triggers acre flora update.
 0x001176c4,Town_BsGrowUp_CheckDayChange,Town,done,Monitors GameDateTime day-of-month and executes acre scan when date advances.
+0x0011c7b4,Core_NnMain,Core,done,"Main CTR nnMain entry: initializes 0x31b8000-byte heap, Core_Main_EntryPoint, FrameworkCtr, static CROs, display buffers, and enters run."
+0x0011ccc4,Core_GameFramework_SetupDisplayBuffers,Core,done,Initializes sead::DefaultGfxMemoryMgrCtr and top/bottom display framebuffers (0x400/0x401).
+0x0011d470,Core_Cro_LoadStaticModules,Core,done,Loads static.crs and .crr/static.crr CRO metadata modules.
 0x0011d538,Core_Main_EntryPoint,Core,partial,"Application entry point. Initializes core services, waits for applet readiness, then enters the main game loop via FUN00"
 0x0011e3d8,Core_AppServiceInitializer,Core,partial,Initializes core 3DS OS services required before the game loop starts. Contains IPC calls via SVC 0x24 (WaitSynchronizat
 0x0011edfc,Core_MainGameLoop,Core,partial,The main game loop / application lifecycle function. Manages three initialization phases (tracked via bytes in appstate)
@@ -245,6 +249,10 @@ Address,Name,Subsystem,Status,Description
 0x00483100,Core_Hid_ReadTouchEntries,Core,done,"Lockless ring-buffer reader for 3DS Touch Screen entries from HID shared memory (+0xA8), reading 6-byte records (x, y, touch)"
 0x0048cf5c,Gfx_ResMesh_DrawMesh,Gfx,done,"Universal nw::g3d submesh draw call: reads shapeIndex (+0x18) to look up ResShapeData (+0xC8), reads materialIndex (+0x1C) to activate material (+0x164), renders shape via 0x0048D20C, and emits display list commands (+0x68, size +0x6C)."
 0x0048d03c,Gfx_ResShape_EmitBoneMatrices,Gfx,done,Checks SubMesh skinMode (+0x08 != 2) and emits PICA200 bone matrix uniform commands (0x02C0/0x02C1).
+0x0049483c,Gfx_RenderCtx_ApplyMaterial,Gfx,done,"Binds shader program (0x00495F88), updates light/fog (0x0049555C), invokes material vtable +0x0C"
+0x00494b10,Gfx_RenderCtx_EmitLightSource,Gfx,done,"Emits PICA200 light commands (0=Dir, 1=Point, 2=Spot), packs half-float pos & 13-bit dir, uploads dist/spot LUTs"
+0x0049555c,Gfx_RenderCtx_UpdateLightAndFog,Gfx,done,"Loops active lights (0x00494B10), emits GPUREG 0x01C4 light env, fog color 0x00E0/0x00E1, and Fog LUT (slot 0x17)"
+0x00495f88,Gfx_RenderCtx_BindShaderProgram,Gfx,done,Copies vertex/geometry shader binary commands into GPU command buffer DAT_00973a7c
 0x00498274,Gfx_Pica200_UploadLutCommands,Gfx,done,Uploads PICA200 Fog LUT (0x00E6) or Fragment Lighting LUT (0x01C5) command list with DAT_00AE2F50 cache.
 0x004A4670,ResModel_InitializeMaterials,Gfx,done,"Initializes ResMaterialData array from CMDL (+0x284), sets dirty bit 0x80, and calls ResMaterial_ResolveTextureIndices"
 0x004A4B5C,ResMaterial_BindTextureByName,Gfx,done,Loops 3 texture samplers (+0x274) in ResMaterialData and binds texture data when name matches candidate
@@ -255,6 +263,7 @@ Address,Name,Subsystem,Status,Description
 0x004A8834,ResMesh_Initialize,Gfx,done,"Binds ResShape (shapeIndex at +0x18) and ResMaterial (matIndex at +0x1C) from ResModelData (+0xC8 shapes list, +0xC0 materials dict) and builds display list commands."
 0x004A8E94,ResModel_InitializeSubsystems,Gfx,done,"Iterates models (+0xBC/+0xC0), shapes (+0xC4/+0xC8), and meshes (+0xB4/+0xB8) to initialize nw::g3d geometry."
 0x004A9098,ResMaterial_ResolveMaterialObject,Gfx,done,Unwraps ResShader/ResMaterial wrapper (0x80000001 -> 0x80000002) to return raw material pointer.
+0x004b06e4,Gfx_Material_UploadLightingLuts,Gfx,done,"Uploads up to 6 Fragment Lighting LUTs (slots 6=RR, 5=RG, 4=RB, 0=D0, 1=D1, 3=FR) and emits 0x01D0..0x01D2"
 0x004b0fb0,Gfx_Pica200_BuildAttribGpuCommands,Gfx,done,"Packs PICA200 vertex attribute buffer formats and fixed attributes (registers 0x0202, 0x02BB, 0x0205) into GPU command list."
 0x004b7554,Gfx_Material_EmitFragOpAndTev,Gfx,done,"Emits PICA200 AlphaTest (0x0104), Blend (0x0100..0x0102), ColorOp (0x0111) and dispatches TEV stage setup."
 0x004b7c70,Gfx_Material_EmitBlendCommands,Gfx,done,"Emits PICA200 blend factors/equation (0x0100, 0x0101) or logic op (0x0102) from material blend descriptor."
@@ -290,10 +299,24 @@ Address,Name,Subsystem,Status,Description
 0x00535200,Item_GetParamRecord,Item,done,"Returns pointer to 30-byte item parameter record from Item/Param/Item.bin buffer (DAT_00a17390) for given itemIndex (DAT_00a17390 + itemIndex * 0x1E, bounds check < 0x172B)."
 0x005360b0,Item_LoadModelByItemId,Item,done,"Maps 16-bit Item ID to 3D model name string via DAT_00870950 table (itemIndex = (itemId & 0x7FFF) - 0x2000, bounds check < 0x172B), formats 'Item/Model/%s.bcres', and loads BCRES resource via 0x004ED5B4."
 0x0053f5b0,Core_Input_PollAllDevices,Core,done,"Central master per-frame HID input poller for gamepad, circle pad, gyro, and touch screen"
+0x005415d4,Core_GameFramework_InitRun,Core,done,Polls initial background tasks under lock until ready before entering main loop.
+0x00543804,Core_MethodTreeMgr_CallRootDrawTopRight,Core,done,Traverses Top-Right 3D draw root (param_1 + 0x390)
+0x0054380c,Core_MethodTreeNode_Call,Core,done,"Locks node mutex (+0x3c), invokes callback (+0x2c) if not paused (+0x44 & 1), recurses children"
+0x00543884,Core_MethodTreeNode_CallRecursive,Core,done,Recursive MethodTreeNode child traversal without mutex lock
 0x005442b8,Math_Matrix4x3_MakeSRT,Core,done,"Constructs 4x3 affine transform matrix from Scale, Euler Angles (BAM), and Translation vectors"
 0x005443e8,Math_Matrix4x3_Scale,Core,done,"Scales the 3 basis column vectors of a 4x3 affine matrix by (sx, sy, sz) without affecting translation."
+0x00549464,Core_GameFramework_StartRun,Core,done,Invokes vtable +0x58 (InitRun) and tail-calls vtable +0x60 (StartMainLoop).
+0x005494f0,Core_GameFramework_ProcCalc,Core,done,Per-frame logic update: invokes sead::MethodTreeMgr calc pass (FUN_0054b3d8).
+0x0054b3d8,Core_MethodTreeMgr_CallRootCalc,Core,done,Calls Core_MethodTreeNode_Call on root calc node (param_1 + 0x20)
+0x0054b3e0,Core_MethodTreeMgr_CallRootDrawBottom,Core,done,Calls Core_MethodTreeNode_Call on Bottom draw root (param_1 + 0x250)
+0x0054b3e8,Core_MethodTreeMgr_CallRootDrawTopLeft,Core,done,Calls Core_MethodTreeNode_Call on Top-Left draw root (param_1 + 0x110)
+0x0054c05c,Core_GameFramework_ProcFrame,Core,done,"Single-frame tick: executes ProcCalc (+0x6C), ProcDraw (+0x68), sync/VBlank, SVC 0x28 delta, and command buffer flip."
+0x0054c454,Core_GameFramework_StartMainLoop,Core,done,Records initial SVC 0x28 ticks and loops infinitely calling Core_GameFramework_ProcFrame (vtable +0x64).
 0x0055bb14,Core_Prng_InitXorShift128,Core,done,Initializes 128-bit PRNG state from 32-bit seed using Knuth/Mersenne multiplier 0x6c078965.
 0x0055bbb0,Core_Prng_NextXorShift128,Core,done,"Standard 128-bit Xorshift PRNG generator with shift parameters (11, 8, 19)."
+0x0055dbb0,Core_TaskMgr_BeforeCalc,Core,done,Processes sead::TaskMgr creation queue before frame calc
+0x0055e24c,Core_TaskMgr_AfterCalc,Core,done,Processes sead::TaskMgr destruction/fadeout queue after frame calc
+0x00560c20,Core_SeadFramework_Run,Core,done,sead::Framework::run: initializes sead::MethodTreeMgr and enters Core_GameFramework_StartRun.
 0x005664d4,Math_Matrix4x3_RotateX,Core,done,Multiplies 4x3 affine transform matrix by 3D rotation matrix around X-axis using Math_CosIdx and Math_SinIdx
 0x005665d8,Math_Matrix4x3_RotateY,Core,done,Multiplies 4x3 affine transform matrix by 3D rotation matrix around Y-axis using Math_CosIdx and Math_SinIdx
 0x00566710,Math_Matrix4x3_RotateZ,Core,done,Multiplies 4x3 affine transform matrix by 3D rotation matrix around Z-axis using Math_CosIdx and Math_SinIdx
@@ -331,6 +354,7 @@ Address,Name,Subsystem,Status,Description
 0x0059b838,Flora_BsFgProc_SetupResources,Town,done,Allocates memory heaps for BsFgProc Setup Resource and MyDsnMgr
 0x0059bc3c,Flora_Tree_TriggerShakeAnimation,Town,done,Triggers tree shake animation from left or right with 24.0f impulse and 45.0f height
 0x0059c5ac,Flora_BsFgProc_InitFieldObjectAnimations,Town,done,Loads FgObjAnim.bcres and initializes outside field object animations
+0x0059dc88,Town_GetShovelEventResultCode,Town,done,Returns 1-byte shovel tile event result code from 4-slot queue at DAT_009b318a + slotIdx * 0x12
 0x0059ea7c,Town_SpawnRockHitReward,Town,done,"Spawns rewards around struck rock for up to 8 strikes (do..while i<8): routes to 8 adjacent open tiles (0x0085E0C8/0x0085E0E8), drops progressive Bells or gems if Silver Shovel / Ore Luck active."
 0x005B07B8,Msg_MsbtWrapper_Load,Script,done,Allocates wrapper descriptor and binds MSBT binary buffer pointer
 0x005b0838,Script_FlowNodeWrapperInit,Script,done,Initializes 8-byte FlowNodeWrapper stack struct with vtable 0x00906eb4 and node pointer
@@ -339,6 +363,9 @@ Address,Name,Subsystem,Status,Description
 0x005B0898,Msg_MsbfWrapper_Clear,Script,done,Zeroes out internal wrapper buffer and state fields
 0x005b2fe0,Weather_MapStateIndexToWeatherType,Weather,done,Converts a raw state index (from FUN002F755C) into a weather type integer used by the record index formula in FUN001E63D
 0x005b3cec,Core_CheckStateHasPlayerRelativeCulling,Core,done,Checks bit 1 of state flag table DAT_00887F00 for the given state index (< 0xA5) to enable player-relative culling.
+0x005bf384,Player_Inventory_CycleToolBackward,Player,done,"Cycles 16-slot pocket inventory backward (& 0xF) to previous equippable tool (D-Pad Left/Right), swaps with hand slot"
+0x005bf6ec,Player_Inventory_CycleToolForward,Player,done,"Cycles 16-slot pocket inventory forward (& 0xF) to next equippable tool (D-Pad Right/Left), swaps with hand slot"
+0x005c0bc4,Player_RequestEquipHandItem,Player,done,"Requests local player actor (Player_GetPlayerActorPointer(4,0)) to equip or unequip hand item via 0x0065FD5C"
 0x005c1d38,Player_GetPlayerPosition,Player,done,Returns pointer to player 3D position vector (+0x14) for given player index 0..3.
 0x005c2364,Player_GetPlayerIdentityBuffer,Player,done,Retrieves 38-byte identity buffer for player slot index 0..3 from global table DAT_00AAC9A4.
 0x005c2428,Player_GetPlayerActorPointer,Player,done,Retrieves active AcPlayer* actor pointer from table DAT_00AAC994 for given player index 0..3.
@@ -397,8 +424,15 @@ Address,Name,Subsystem,Status,Description
 0x0065546c,Player_State_Tumble_OnUpdate,Player,done,"FSM State 0x9F (Tumble / Trip) Update Handler: Keyframe 9.0 plays impact dust/sound 0x1000542. At 11.0 balloon detaches into sky. At 6.0 takeout drink spills into puddle actor 0x207. On animation end, transitions to stand-up recovery anim (0xE9..0xEC)."
 0x00657e50,Player_State_Tumble_OnExit,Player,done,"FSM State 0x9F (Tumble / Trip) Exit Handler: Cleans up spilled puddle actors at +0x1348, resets tumble flags and motion state."
 0x0065f5cc,Player_State_Tumble_OnEnter,Player,done,"FSM State 0x9F (Tumble / Trip) Enter Handler: Plays anim 0xE6 (bare), 0xE7 (rod/net/umbrella), or 0xE8 (bag). Invalids/drops Takeout Drink (0x10) or Balloon (0x0E) from hand."
+0x006628e0,Player_State_ShovelSwing_OnUpdate,Player,done,"Player FSM State 0x49 OnUpdate: resolves target tile ahead, checks terrain/item/hit flags, transitions to 0x4A/0x4B/0x4C/0x4D"
 0x00663F08,Player_ExecuteTumbleTransition,Player,done,"Validates terrain height and collision obstacles ahead at 24.0f distance before executing trip. If unobstructed, triggers locomotion action 0x9F (flat fall tumble)."
+0x00669710,Player_DispatchToolUseAction,Player,done,"Master tool-use dispatcher switching on Item_GetEquipSubtype: 2=Axe(0x55), 5=Shovel(0x49), 6=Can(0x6C), 10=Slingshot(0xA0), etc."
+0x006720c8,Player_State_ShovelSwing_OnEnter,Player,done,"Player FSM State 0x49 OnEnter: starts shovel swing animation 0x47, initializes target tile (+0xBDC/+0xBDD) and undecided outcome (0xEB)"
+0x00674588,Player_State_ShovelDig_OnUpdate,Player,done,"Player FSM State 0x4A OnUpdate: polls shovel tile event and dispatches result codes 0x10..0x1C to FSM 0x4C, 0x4F, 0x52, or 0x0067747C"
+0x00680934,Player_State_ShovelDig_OnEnter,Player,done,"Player FSM State 0x4A OnEnter: plays dig animation 0x48, submits shovel tile event (mode 2) via 0x005956C4, stores result code at +0x8CC"
 0x00680E00,Player_PerformStarWish,Player,done,Triggers star wish attempt when player presses A without tools looking at sky
+0x006812e4,Player_TryToolFsmTransition,Player,done,Verifies equipped tool subtype matches expected param_3 and transitions Player FSM to state param_2
+0x00682568,Player_Input_HandleDPadToolSwitch,Player,done,Handles D-Pad tool switching (player +0x91A bits 1/2/3): cycles tools forward/backward or unequips tool on D-Pad Down
 0x006828bc,Player_HitStoneWithShovel,Player,done,"Dispatches shovel strike on stone: checks distance <= 32.0f, invokes Town_ProcessShovelHitOnStone, triggers bounce-back recoil."
 0x0068b9bc,Player_AcPlayer_Draw,Player,done,"Renders player character model, applies texture swaps for facial expressions, and projects dynamic circular shadow with radius scaled by 13.0f."
 0x0068C0EC,Player_UpdateMovementPhysics,Player,done,Snaps player vertical elevation to town heightmap resolves collision against obstacles and updates physics

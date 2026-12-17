@@ -4,6 +4,9 @@
 
 namespace acnl::symbols {
 
+    // Clears .bss section (0x00981740..0x00AF7494) during CRT startup.
+    inline constexpr uintptr_t Core_Crt_ZeroBss = 0x00100024;
+
     // Allocates WeatherHeap block (0x7600=30208 bytes) via heap API; stores ptr in DAT_00951c44. Heap API FUN_002f6e48/5c/70 not yet documented.
     inline constexpr uintptr_t Weather_InitWeatherHeap = 0x001003bc;
 
@@ -33,6 +36,15 @@ namespace acnl::symbols {
 
     // Monitors GameDateTime day-of-month and executes acre scan when date advances.
     inline constexpr uintptr_t Town_BsGrowUp_CheckDayChange = 0x001176c4;
+
+    // Main CTR nnMain entry: initializes 0x31b8000-byte heap, Core_Main_EntryPoint, FrameworkCtr, static CROs, display buffers, and enters run.
+    inline constexpr uintptr_t Core_NnMain = 0x0011c7b4;
+
+    // Initializes sead::DefaultGfxMemoryMgrCtr and top/bottom display framebuffers (0x400/0x401).
+    inline constexpr uintptr_t Core_GameFramework_SetupDisplayBuffers = 0x0011ccc4;
+
+    // Loads static.crs and .crr/static.crr CRO metadata modules.
+    inline constexpr uintptr_t Core_Cro_LoadStaticModules = 0x0011d470;
 
     // Application entry point. Initializes core services, waits for applet readiness, then enters the main game loop via FUN00
     inline constexpr uintptr_t Core_Main_EntryPoint = 0x0011d538;
@@ -742,6 +754,18 @@ namespace acnl::symbols {
     // Checks SubMesh skinMode (+0x08 != 2) and emits PICA200 bone matrix uniform commands (0x02C0/0x02C1).
     inline constexpr uintptr_t Gfx_ResShape_EmitBoneMatrices = 0x0048d03c;
 
+    // Binds shader program (0x00495F88), updates light/fog (0x0049555C), invokes material vtable +0x0C
+    inline constexpr uintptr_t Gfx_RenderCtx_ApplyMaterial = 0x0049483c;
+
+    // Emits PICA200 light commands (0=Dir, 1=Point, 2=Spot), packs half-float pos & 13-bit dir, uploads dist/spot LUTs
+    inline constexpr uintptr_t Gfx_RenderCtx_EmitLightSource = 0x00494b10;
+
+    // Loops active lights (0x00494B10), emits GPUREG 0x01C4 light env, fog color 0x00E0/0x00E1, and Fog LUT (slot 0x17)
+    inline constexpr uintptr_t Gfx_RenderCtx_UpdateLightAndFog = 0x0049555c;
+
+    // Copies vertex/geometry shader binary commands into GPU command buffer DAT_00973a7c
+    inline constexpr uintptr_t Gfx_RenderCtx_BindShaderProgram = 0x00495f88;
+
     // Uploads PICA200 Fog LUT (0x00E6) or Fragment Lighting LUT (0x01C5) command list with DAT_00AE2F50 cache.
     inline constexpr uintptr_t Gfx_Pica200_UploadLutCommands = 0x00498274;
 
@@ -771,6 +795,9 @@ namespace acnl::symbols {
 
     // Unwraps ResShader/ResMaterial wrapper (0x80000001 -> 0x80000002) to return raw material pointer.
     inline constexpr uintptr_t ResMaterial_ResolveMaterialObject = 0x004A9098;
+
+    // Uploads up to 6 Fragment Lighting LUTs (slots 6=RR, 5=RG, 4=RB, 0=D0, 1=D1, 3=FR) and emits 0x01D0..0x01D2
+    inline constexpr uintptr_t Gfx_Material_UploadLightingLuts = 0x004b06e4;
 
     // Packs PICA200 vertex attribute buffer formats and fixed attributes (registers 0x0202, 0x02BB, 0x0205) into GPU command list.
     inline constexpr uintptr_t Gfx_Pica200_BuildAttribGpuCommands = 0x004b0fb0;
@@ -877,17 +904,59 @@ namespace acnl::symbols {
     // Central master per-frame HID input poller for gamepad, circle pad, gyro, and touch screen
     inline constexpr uintptr_t Core_Input_PollAllDevices = 0x0053f5b0;
 
+    // Polls initial background tasks under lock until ready before entering main loop.
+    inline constexpr uintptr_t Core_GameFramework_InitRun = 0x005415d4;
+
+    // Traverses Top-Right 3D draw root (param_1 + 0x390)
+    inline constexpr uintptr_t Core_MethodTreeMgr_CallRootDrawTopRight = 0x00543804;
+
+    // Locks node mutex (+0x3c), invokes callback (+0x2c) if not paused (+0x44 & 1), recurses children
+    inline constexpr uintptr_t Core_MethodTreeNode_Call = 0x0054380c;
+
+    // Recursive MethodTreeNode child traversal without mutex lock
+    inline constexpr uintptr_t Core_MethodTreeNode_CallRecursive = 0x00543884;
+
     // Constructs 4x3 affine transform matrix from Scale, Euler Angles (BAM), and Translation vectors
     inline constexpr uintptr_t Math_Matrix4x3_MakeSRT = 0x005442b8;
 
     // Scales the 3 basis column vectors of a 4x3 affine matrix by (sx, sy, sz) without affecting translation.
     inline constexpr uintptr_t Math_Matrix4x3_Scale = 0x005443e8;
 
+    // Invokes vtable +0x58 (InitRun) and tail-calls vtable +0x60 (StartMainLoop).
+    inline constexpr uintptr_t Core_GameFramework_StartRun = 0x00549464;
+
+    // Per-frame logic update: invokes sead::MethodTreeMgr calc pass (FUN_0054b3d8).
+    inline constexpr uintptr_t Core_GameFramework_ProcCalc = 0x005494f0;
+
+    // Calls Core_MethodTreeNode_Call on root calc node (param_1 + 0x20)
+    inline constexpr uintptr_t Core_MethodTreeMgr_CallRootCalc = 0x0054b3d8;
+
+    // Calls Core_MethodTreeNode_Call on Bottom draw root (param_1 + 0x250)
+    inline constexpr uintptr_t Core_MethodTreeMgr_CallRootDrawBottom = 0x0054b3e0;
+
+    // Calls Core_MethodTreeNode_Call on Top-Left draw root (param_1 + 0x110)
+    inline constexpr uintptr_t Core_MethodTreeMgr_CallRootDrawTopLeft = 0x0054b3e8;
+
+    // Single-frame tick: executes ProcCalc (+0x6C), ProcDraw (+0x68), sync/VBlank, SVC 0x28 delta, and command buffer flip.
+    inline constexpr uintptr_t Core_GameFramework_ProcFrame = 0x0054c05c;
+
+    // Records initial SVC 0x28 ticks and loops infinitely calling Core_GameFramework_ProcFrame (vtable +0x64).
+    inline constexpr uintptr_t Core_GameFramework_StartMainLoop = 0x0054c454;
+
     // Initializes 128-bit PRNG state from 32-bit seed using Knuth/Mersenne multiplier 0x6c078965.
     inline constexpr uintptr_t Core_Prng_InitXorShift128 = 0x0055bb14;
 
     // Standard 128-bit Xorshift PRNG generator with shift parameters (11, 8, 19).
     inline constexpr uintptr_t Core_Prng_NextXorShift128 = 0x0055bbb0;
+
+    // Processes sead::TaskMgr creation queue before frame calc
+    inline constexpr uintptr_t Core_TaskMgr_BeforeCalc = 0x0055dbb0;
+
+    // Processes sead::TaskMgr destruction/fadeout queue after frame calc
+    inline constexpr uintptr_t Core_TaskMgr_AfterCalc = 0x0055e24c;
+
+    // sead::Framework::run: initializes sead::MethodTreeMgr and enters Core_GameFramework_StartRun.
+    inline constexpr uintptr_t Core_SeadFramework_Run = 0x00560c20;
 
     // Multiplies 4x3 affine transform matrix by 3D rotation matrix around X-axis using Math_CosIdx and Math_SinIdx
     inline constexpr uintptr_t Math_Matrix4x3_RotateX = 0x005664d4;
@@ -1000,6 +1069,9 @@ namespace acnl::symbols {
     // Loads FgObjAnim.bcres and initializes outside field object animations
     inline constexpr uintptr_t Flora_BsFgProc_InitFieldObjectAnimations = 0x0059c5ac;
 
+    // Returns 1-byte shovel tile event result code from 4-slot queue at DAT_009b318a + slotIdx * 0x12
+    inline constexpr uintptr_t Town_GetShovelEventResultCode = 0x0059dc88;
+
     // Spawns rewards around struck rock for up to 8 strikes (do..while i<8): routes to 8 adjacent open tiles (0x0085E0C8/0x0085E0E8), drops progressive Bells or gems if Silver Shovel / Ore Luck active.
     inline constexpr uintptr_t Town_SpawnRockHitReward = 0x0059ea7c;
 
@@ -1023,6 +1095,15 @@ namespace acnl::symbols {
 
     // Checks bit 1 of state flag table DAT_00887F00 for the given state index (< 0xA5) to enable player-relative culling.
     inline constexpr uintptr_t Core_CheckStateHasPlayerRelativeCulling = 0x005b3cec;
+
+    // Cycles 16-slot pocket inventory backward (& 0xF) to previous equippable tool (D-Pad Left/Right), swaps with hand slot
+    inline constexpr uintptr_t Player_Inventory_CycleToolBackward = 0x005bf384;
+
+    // Cycles 16-slot pocket inventory forward (& 0xF) to next equippable tool (D-Pad Right/Left), swaps with hand slot
+    inline constexpr uintptr_t Player_Inventory_CycleToolForward = 0x005bf6ec;
+
+    // Requests local player actor (Player_GetPlayerActorPointer(4,0)) to equip or unequip hand item via 0x0065FD5C
+    inline constexpr uintptr_t Player_RequestEquipHandItem = 0x005c0bc4;
 
     // Returns pointer to player 3D position vector (+0x14) for given player index 0..3.
     inline constexpr uintptr_t Player_GetPlayerPosition = 0x005c1d38;
@@ -1198,11 +1279,32 @@ namespace acnl::symbols {
     // FSM State 0x9F (Tumble / Trip) Enter Handler: Plays anim 0xE6 (bare), 0xE7 (rod/net/umbrella), or 0xE8 (bag). Invalids/drops Takeout Drink (0x10) or Balloon (0x0E) from hand.
     inline constexpr uintptr_t Player_State_Tumble_OnEnter = 0x0065f5cc;
 
+    // Player FSM State 0x49 OnUpdate: resolves target tile ahead, checks terrain/item/hit flags, transitions to 0x4A/0x4B/0x4C/0x4D
+    inline constexpr uintptr_t Player_State_ShovelSwing_OnUpdate = 0x006628e0;
+
     // Validates terrain height and collision obstacles ahead at 24.0f distance before executing trip. If unobstructed, triggers locomotion action 0x9F (flat fall tumble).
     inline constexpr uintptr_t Player_ExecuteTumbleTransition = 0x00663F08;
 
+    // Master tool-use dispatcher switching on Item_GetEquipSubtype: 2=Axe(0x55), 5=Shovel(0x49), 6=Can(0x6C), 10=Slingshot(0xA0), etc.
+    inline constexpr uintptr_t Player_DispatchToolUseAction = 0x00669710;
+
+    // Player FSM State 0x49 OnEnter: starts shovel swing animation 0x47, initializes target tile (+0xBDC/+0xBDD) and undecided outcome (0xEB)
+    inline constexpr uintptr_t Player_State_ShovelSwing_OnEnter = 0x006720c8;
+
+    // Player FSM State 0x4A OnUpdate: polls shovel tile event and dispatches result codes 0x10..0x1C to FSM 0x4C, 0x4F, 0x52, or 0x0067747C
+    inline constexpr uintptr_t Player_State_ShovelDig_OnUpdate = 0x00674588;
+
+    // Player FSM State 0x4A OnEnter: plays dig animation 0x48, submits shovel tile event (mode 2) via 0x005956C4, stores result code at +0x8CC
+    inline constexpr uintptr_t Player_State_ShovelDig_OnEnter = 0x00680934;
+
     // Triggers star wish attempt when player presses A without tools looking at sky
     inline constexpr uintptr_t Player_PerformStarWish = 0x00680E00;
+
+    // Verifies equipped tool subtype matches expected param_3 and transitions Player FSM to state param_2
+    inline constexpr uintptr_t Player_TryToolFsmTransition = 0x006812e4;
+
+    // Handles D-Pad tool switching (player +0x91A bits 1/2/3): cycles tools forward/backward or unequips tool on D-Pad Down
+    inline constexpr uintptr_t Player_Input_HandleDPadToolSwitch = 0x00682568;
 
     // Dispatches shovel strike on stone: checks distance <= 32.0f, invokes Town_ProcessShovelHitOnStone, triggers bounce-back recoil.
     inline constexpr uintptr_t Player_HitStoneWithShovel = 0x006828bc;

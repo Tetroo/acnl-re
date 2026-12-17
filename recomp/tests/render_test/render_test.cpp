@@ -98,6 +98,40 @@ static GLuint compileProgram(GlHost& gl) {
     return prog;
 }
 
+struct GpuLut {
+    GLuint texId = 0;
+    bool isSigned = false;
+};
+
+static float picaLutScale(uint32_t scaleId) {
+    switch (scaleId & 7) {
+        case 0: return 1.0f;
+        case 1: return 2.0f;
+        case 2: return 4.0f;
+        case 3: return 8.0f;
+        case 6: return 0.25f;
+        case 7: return 0.5f;
+        default: return 1.0f;
+    }
+}
+
+#ifndef GL_R32F
+#define GL_R32F 0x822E
+#endif
+
+static GpuLut uploadLut(const CgfxLut& lut) {
+    GpuLut glLut;
+    glLut.isSigned = lut.isSigned;
+    glGenTextures(1, &glLut.texId);
+    glBindTexture(GL_TEXTURE_2D, glLut.texId);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, 256, 1, 0, GL_RED, GL_FLOAT, lut.table);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    return glLut;
+}
+
 static GLuint uploadTexture(const CgfxTexture& t) {
     GLuint id = 0;
     glGenTextures(1, &id);
@@ -146,7 +180,8 @@ static GpuMesh uploadModel(GlHost& gl, const CgfxModel& m) {
 }
 
 static void drawModel(GlHost& gl, GLuint prog, const GpuMesh& gm, const Mat4& modelMat, const Mat4& vp,
-                      const float camPos[3], const std::unordered_map<std::string, GLuint>& texMap) {
+                      const float camPos[3], const std::unordered_map<std::string, GLuint>& texMap,
+                      const std::unordered_map<std::string, GpuLut>& lutMap) {
     Mat4 mvp = Mat4::mul(vp, modelMat);
     float normMat[9] = {
         modelMat.m[0], modelMat.m[1], modelMat.m[2],
@@ -160,6 +195,8 @@ static void drawModel(GlHost& gl, GLuint prog, const GpuMesh& gm, const Mat4& mo
     gl.glUniform3f(gl.glGetUniformLocation(prog, "u_LightDir"), 0.35f, 0.80f, 0.55f);
     gl.glUniform3f(gl.glGetUniformLocation(prog, "u_LightDiffuse"), 0.65f, 0.65f, 0.62f);
     gl.glUniform3f(gl.glGetUniformLocation(prog, "u_LightAmbient"), 0.48f, 0.48f, 0.50f);
+    gl.glUniform3f(gl.glGetUniformLocation(prog, "u_LightSpecular0"), 0.22f, 0.22f, 0.25f);
+    gl.glUniform3f(gl.glGetUniformLocation(prog, "u_LightSpecular1"), 0.16f, 0.16f, 0.14f);
 
     gl.glBindVertexArray(gm.vao);
     for (const auto& sm : gm.model.submeshes) {
@@ -230,12 +267,35 @@ static void drawModel(GlHost& gl, GLuint prog, const GpuMesh& gm, const Mat4& mo
                            st.texCoords[tc].matRow1[0], st.texCoords[tc].matRow1[1], st.texCoords[tc].matRow1[2]);
         }
 
-        gl.glUniform1i(gl.glGetUniformLocation(prog, "u_HasLutD0"), 0);
+        // Bind native PICA200 D0 (slot 3) and D1 (slot 4) LUTs
+        auto bindLut = [&](int texUnit, const LutSlotConfig& cfg, const std::string& name,
+                           const char* uTex, const char* uHas, const char* uInp, const char* uScl, const char* uSgn) {
+            bool ok = false;
+            int isSgn = 0;
+            if (cfg.enabled && !name.empty()) {
+                auto it = lutMap.find(name);
+                if (it != lutMap.end()) {
+                    gl.glActiveTexture(GL_TEXTURE0 + texUnit);
+                    glBindTexture(GL_TEXTURE_2D, it->second.texId);
+                    isSgn = it->second.isSigned ? 1 : 0;
+                    ok = true;
+                }
+            }
+            gl.glUniform1i(gl.glGetUniformLocation(prog, uTex), texUnit);
+            gl.glUniform1i(gl.glGetUniformLocation(prog, uHas), ok ? 1 : 0);
+            gl.glUniform1i(gl.glGetUniformLocation(prog, uInp), static_cast<int>(cfg.inputSelect));
+            gl.glUniform1f(gl.glGetUniformLocation(prog, uScl), picaLutScale(cfg.scaleId));
+            gl.glUniform1i(gl.glGetUniformLocation(prog, uSgn), isSgn);
+        };
+        bindLut(3, st.lutD0, mat ? mat->lutD0Name : "", "u_LutD0", "u_HasLutD0", "u_LutD0Input", "u_LutD0Scale", "u_LutD0Signed");
+        bindLut(4, st.lutD1, mat ? mat->lutD1Name : "", "u_LutD1", "u_HasLutD1", "u_LutD1Input", "u_LutD1Scale", "u_LutD1Signed");
+
         gl.glUniform1i(gl.glGetUniformLocation(prog, "u_EnableFragLighting"), st.enableFragmentLighting ? 1 : 0);
         gl.glUniform4f(gl.glGetUniformLocation(prog, "u_MatEmission"), st.emission[0], st.emission[1], st.emission[2], st.emission[3]);
         gl.glUniform4f(gl.glGetUniformLocation(prog, "u_MatAmbient"), st.ambient[0], st.ambient[1], st.ambient[2], st.ambient[3]);
         gl.glUniform4f(gl.glGetUniformLocation(prog, "u_MatDiffuse"), st.diffuse[0], st.diffuse[1], st.diffuse[2], st.diffuse[3]);
         gl.glUniform4f(gl.glGetUniformLocation(prog, "u_MatSpecular0"), st.specular0[0], st.specular0[1], st.specular0[2], st.specular0[3]);
+        gl.glUniform4f(gl.glGetUniformLocation(prog, "u_MatSpecular1"), st.specular1[0], st.specular1[1], st.specular1[2], st.specular1[3]);
 
         gl.glUniform4f(gl.glGetUniformLocation(prog, "u_TevBufferColor"),
                        st.texEnvBufferColor[0], st.texEnvBufferColor[1], st.texEnvBufferColor[2], st.texEnvBufferColor[3]);
@@ -297,23 +357,31 @@ int main() {
     glEnable(GL_DEPTH_TEST);
 
     const std::string romfs = "tools/work/romfs_out/";
-    auto loadIntoMap = [&](const std::string& relPath, std::unordered_map<std::string, GLuint>& texMap) -> CgfxFile {
+    auto loadIntoMap = [&](const std::string& relPath,
+                           std::unordered_map<std::string, GLuint>& texMap,
+                           std::unordered_map<std::string, GpuLut>& lutMap) -> CgfxFile {
         CgfxFile f;
         if (!f.loadFromFile(romfs + relPath)) {
             std::printf("[-] Failed to load %s\n", relPath.c_str());
             return f;
         }
-        std::printf("[*] Loaded %s: %zu textures, %zu models\n", relPath.c_str(), f.textures.size(), f.models.size());
+        std::printf("[*] Loaded %s: %zu textures, %zu luts, %zu models\n",
+                    relPath.c_str(), f.textures.size(), f.luts.size(), f.models.size());
         for (const auto& t : f.textures) {
             texMap[t.name] = uploadTexture(t);
+        }
+        for (const auto& l : f.luts) {
+            lutMap[l.name] = uploadLut(l);
         }
         return f;
     };
 
-    // 1. Render Items (FgItemOutside.bcres — 8 iconic items)
+    // 1. Render Items (FgItemOutside.bcres — 8 iconic items + FgLut.bcres)
     {
         std::unordered_map<std::string, GLuint> texMap;
-        CgfxFile items = loadIntoMap("Fg/Bcres/FgItemOutside.bcres", texMap);
+        std::unordered_map<std::string, GpuLut> lutMap;
+        loadIntoMap("Fg/Bcres/FgLut.bcres", texMap, lutMap);
+        CgfxFile items = loadIntoMap("Fg/Bcres/FgItemOutside.bcres", texMap, lutMap);
         glClearColor(0.35f, 0.55f, 0.35f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         float eye[3] = { 0.0f, 42.0f, 88.0f }, center[3] = { 0.0f, 6.0f, 0.0f }, up[3] = { 0, 1, 0 };
@@ -325,46 +393,49 @@ int main() {
             GpuMesh gm = uploadModel(gl, items.models[mi]);
             float x = (i % 4 - 1.5f) * 26.0f;
             float z = (i / 4 - 0.5f) * 28.0f;
-            drawModel(gl, prog, gm, Mat4::translate(x, 0.0f, z), vp, eye, texMap);
+            drawModel(gl, prog, gm, Mat4::translate(x, 0.0f, z), vp, eye, texMap, lutMap);
         }
         saveFboPng("recomp/build/out_items.png", W, H);
     }
 
-    // 2. Render Building (Town Hall sobj_officeA00)
+    // 2. Render Building (Town Hall sobj_officeA00 + Lut_sobj.bcres)
     {
         std::unordered_map<std::string, GLuint> texMap;
-        CgfxFile bld = loadIntoMap("Strc/sobj/sobj_officeA00/sobj_officeA00.bcres", texMap);
-        loadIntoMap("Strc/sobj/sobj_officeA00/Textures/season00/season00.bcres", texMap);
+        std::unordered_map<std::string, GpuLut> lutMap;
+        loadIntoMap("Strc/sobj/lut/Lut_sobj.bcres", texMap, lutMap);
+        CgfxFile bld = loadIntoMap("Strc/sobj/sobj_officeA00/sobj_officeA00.bcres", texMap, lutMap);
+        loadIntoMap("Strc/sobj/sobj_officeA00/Textures/season00/season00.bcres", texMap, lutMap);
         glClearColor(0.45f, 0.72f, 0.92f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         float eye[3] = { 60.0f, 105.0f, 250.0f }, center[3] = { 0.0f, 48.0f, 0.0f }, up[3] = { 0, 1, 0 };
         Mat4 vp = Mat4::mul(Mat4::perspective(45.0f, float(W)/H, 1.0f, 2000.0f), Mat4::lookAt(eye, center, up));
         for (const auto& m : bld.models) {
             GpuMesh gm = uploadModel(gl, m);
-            drawModel(gl, prog, gm, Mat4::translate(0.0f, 0.0f, 0.0f), vp, eye, texMap);
+            drawModel(gl, prog, gm, Mat4::translate(0.0f, 0.0f, 0.0f), vp, eye, texMap, lutMap);
         }
         saveFboPng("recomp/build/out_building.png", W, H);
     }
 
-    // 3. Render 2 Villagers / NPCs (szo + ant00) with shared flocky + clothes
+    // 3. Render 2 Villagers / NPCs (szo + ant00) with shared CMN.bcres (flocky + Lut_npc) + clothes
     {
         std::unordered_map<std::string, GLuint> texMap1, texMap2;
-        loadIntoMap("Npc/Normal/CMN.bcres", texMap1);
-        loadIntoMap("Npc/Normal/CMN.bcres", texMap2);
-        CgfxFile npc1 = loadIntoMap("Npc/Special/Model/szo.bcres", texMap1);
-        CgfxFile npc2 = loadIntoMap("Npc/Normal/Model/ant00.bcres", texMap2);
-        loadIntoMap("Item/Model/tops_aloha_red.bcres", texMap2);
+        std::unordered_map<std::string, GpuLut> lutMap;
+        loadIntoMap("Npc/Normal/CMN.bcres", texMap1, lutMap);
+        loadIntoMap("Npc/Normal/CMN.bcres", texMap2, lutMap);
+        CgfxFile npc1 = loadIntoMap("Npc/Special/Model/szo.bcres", texMap1, lutMap);
+        CgfxFile npc2 = loadIntoMap("Npc/Normal/Model/ant00.bcres", texMap2, lutMap);
+        loadIntoMap("Item/Model/tops_aloha_red.bcres", texMap2, lutMap);
         glClearColor(0.32f, 0.52f, 0.34f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         float eye[3] = { 0.0f, 32.0f, 84.0f }, center[3] = { 0.0f, 22.0f, 0.0f }, up[3] = { 0, 1, 0 };
         Mat4 vp = Mat4::mul(Mat4::perspective(42.0f, float(W)/H, 1.0f, 1000.0f), Mat4::lookAt(eye, center, up));
         if (!npc1.models.empty()) {
             GpuMesh gm1 = uploadModel(gl, npc1.models[0]);
-            drawModel(gl, prog, gm1, Mat4::translate(-20.0f, 0.0f, 0.0f), vp, eye, texMap1);
+            drawModel(gl, prog, gm1, Mat4::translate(-20.0f, 0.0f, 0.0f), vp, eye, texMap1, lutMap);
         }
         if (!npc2.models.empty()) {
             GpuMesh gm2 = uploadModel(gl, npc2.models[0]);
-            drawModel(gl, prog, gm2, Mat4::translate(20.0f, 0.0f, 0.0f), vp, eye, texMap2);
+            drawModel(gl, prog, gm2, Mat4::translate(20.0f, 0.0f, 0.0f), vp, eye, texMap2, lutMap);
         }
         saveFboPng("recomp/build/out_villagers.png", W, H);
     }
