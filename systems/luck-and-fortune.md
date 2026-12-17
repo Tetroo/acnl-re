@@ -139,4 +139,4 @@ byte Time_GetZodiacSignFromDate(uint month, int day) {
 ## 7. C++ Port Reference
 
 Include header in the PC port:
-- [`types/Luck.h`](file:///c:/Users/user/Documents/acnl_re/types/Luck.h): Contains `LuckType`, `ZodiacSign`, `kZodiacCutoffDates`, and tumble constants.
+- [`types/Luck.h`](../types/Luck.h): Contains `LuckType`, `ZodiacSign`, `kZodiacCutoffDates`, and tumble constants.

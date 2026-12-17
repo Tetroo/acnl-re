@@ -7,7 +7,7 @@
 
 ## Summary
 
-Uploads up to 6 PICA200 Fragment Lighting Lookup Tables (LUTs) from a CGFX material's fragment lighting table block (`param_2`) into the GPU command stream (`DAT_00973a7c`) via [`Gfx_Pica200_UploadLutCommands`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) (`0x00498274`), updates the cached PICA200 LUT input configuration globals, and emits registers `0x01D0..0x01D2` (`GPUREG_LIGHTING_LUTINPUT_ABS`, `GPUREG_LIGHTING_LUTINPUT_SELECT`, `GPUREG_LIGHTING_LUTINPUT_SCALE`). `[TOOL]`
+Uploads up to 6 PICA200 Fragment Lighting Lookup Tables (LUTs) from a CGFX material's fragment lighting table block (`param_2`) into the GPU command stream (`DAT_00973a7c`) via [`Gfx_Pica200_UploadLutCommands`](../types/symbols.h) (`0x00498274`), updates the cached PICA200 LUT input configuration globals, and emits registers `0x01D0..0x01D2` (`GPUREG_LIGHTING_LUTINPUT_ABS`, `GPUREG_LIGHTING_LUTINPUT_SELECT`, `GPUREG_LIGHTING_LUTINPUT_SCALE`). `[TOOL]`
 
 ## Verified Slot Mapping & Register Layout `[TOOL]`
 

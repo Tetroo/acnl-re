@@ -7,7 +7,7 @@
 
 ## Summary
 
-Polls a pending shovel tile event slot (`param_1`, stride `0x12` bytes at `DAT_009b317c`, result code at `DAT_009b318a`, status byte at `DAT_009b318b`) and clears completed slots unless the result code requires follow-up handling by [`Player_State_ShovelDig_OnUpdate`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) (`0x00674588`). `[TOOL]`
+Polls a pending shovel tile event slot (`param_1`, stride `0x12` bytes at `DAT_009b317c`, result code at `DAT_009b318a`, status byte at `DAT_009b318b`) and clears completed slots unless the result code requires follow-up handling by [`Player_State_ShovelDig_OnUpdate`](../types/symbols.h) (`0x00674588`). `[TOOL]`
 
 ## Verified Behavior `[TOOL]`
 

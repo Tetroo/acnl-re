@@ -44,4 +44,4 @@ Each major section has an independent 32-bit CRC checksum:
 
 ## 4. C++ Port Integration
 
-The complete binary structures matching `garden_plus.dat` 1:1 are defined in [`types/SaveFile.h`](file:///c:/Users/user/Documents/acnl_re/types/SaveFile.h) and ready for deserialization in the native C++20 engine.
+The complete binary structures matching `garden_plus.dat` 1:1 are defined in [`types/SaveFile.h`](../types/SaveFile.h) and ready for deserialization in the native C++20 engine.

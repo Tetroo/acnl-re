@@ -7,7 +7,7 @@
 
 ## Summary
 
-Master tool-use dispatcher invoked when the player activates their equipped hand item (`param_2`). Validates equippability via `FUN_00769a88`, queries [`Item_GetEquipSubtype`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) (`0x003117E8`), and dispatches to the corresponding Player FSM state via [`Player_TryToolFsmTransition`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) (`0x006812E4`) or specialized tool handlers. `[TOOL]`
+Master tool-use dispatcher invoked when the player activates their equipped hand item (`param_2`). Validates equippability via `FUN_00769a88`, queries [`Item_GetEquipSubtype`](../types/symbols.h) (`0x003117E8`), and dispatches to the corresponding Player FSM state via [`Player_TryToolFsmTransition`](../types/symbols.h) (`0x006812E4`) or specialized tool handlers. `[TOOL]`
 
 ## Verified Subtype-to-FSM Mapping `[TOOL]`
 

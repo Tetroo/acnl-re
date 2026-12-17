@@ -6,7 +6,7 @@
 
 ## 1. Overview & Visual Design
 
-The water rendering system in Animal Crossing: New Leaf is responsible for the visual depiction of rivers, ocean beaches, waterfalls, and ponds. It employs a stylized, physically-inspired shading model that responds dynamically to the time-of-day and weather conditions driven by the [`EnvironmentRecord`](file:///c:/Users/user/Documents/acnl_re/types/EnvironmentRecord.h) system.
+The water rendering system in Animal Crossing: New Leaf is responsible for the visual depiction of rivers, ocean beaches, waterfalls, and ponds. It employs a stylized, physically-inspired shading model that responds dynamically to the time-of-day and weather conditions driven by the [`EnvironmentRecord`](../types/EnvironmentRecord.h) system.
 
 ```
 +-------------------------------------------------------------+

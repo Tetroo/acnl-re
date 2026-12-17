@@ -14,12 +14,12 @@ When an item is dropped onto the town ground (from player pockets, struck from t
 
 | Function Name | Virtual Address | Role |
 |---|---|---|
-| [`Item_ResolveDropModelName`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) | `0x00535138` | Resolves 3D model string from `FgItemOutside.bcres` / `FgItemInside.bcres` via table `0x00877024`. |
-| [`Item_GetParamRecord`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) | `0x00535200` | Looks up 30-byte item parameter record from `Item/Param/Item.bin` buffer (`DAT_00a17390 + itemIndex * 0x1E`). |
-| [`Town_TileCoordToWorldPos`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) | `0x006a5e04` | Translates integer tile grid coordinates `(tileX, tileY)` into continuous 3D world space. |
-| [`Item_SetupDropActorTransform`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) | `0x0058eaf8` | Configures 3D actor transform, tile center snapping, 1.0f scale, and shadow flags at `+0x74`. |
-| [`Item_SpawnGroundDropOnTile`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) | `0x0058f778` | Spawns drop actor on tile: handles special items (dig cracks, holes, wrapped gifts), resolves model. |
-| [`Item_RenderDropActor`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) | `0x0058f2f0` | Renders ground item actor: constructs 4x3 matrix via `Math_Matrix4x3`, dispatches CGFX submesh draw calls, and projects shadow blob. |
+| [`Item_ResolveDropModelName`](../types/symbols.h) | `0x00535138` | Resolves 3D model string from `FgItemOutside.bcres` / `FgItemInside.bcres` via table `0x00877024`. |
+| [`Item_GetParamRecord`](../types/symbols.h) | `0x00535200` | Looks up 30-byte item parameter record from `Item/Param/Item.bin` buffer (`DAT_00a17390 + itemIndex * 0x1E`). |
+| [`Town_TileCoordToWorldPos`](../types/symbols.h) | `0x006a5e04` | Translates integer tile grid coordinates `(tileX, tileY)` into continuous 3D world space. |
+| [`Item_SetupDropActorTransform`](../types/symbols.h) | `0x0058eaf8` | Configures 3D actor transform, tile center snapping, 1.0f scale, and shadow flags at `+0x74`. |
+| [`Item_SpawnGroundDropOnTile`](../types/symbols.h) | `0x0058f778` | Spawns drop actor on tile: handles special items (dig cracks, holes, wrapped gifts), resolves model. |
+| [`Item_RenderDropActor`](../types/symbols.h) | `0x0058f2f0` | Renders ground item actor: constructs 4x3 matrix via `Math_Matrix4x3`, dispatches CGFX submesh draw calls, and projects shadow blob. |
 
 ---
 

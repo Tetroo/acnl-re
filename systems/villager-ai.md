@@ -122,4 +122,4 @@ When a villager is scheduled to move in from the campsite, amiibo RV park, or st
 
 ## 7. C++ Port Implementation
 
-Structures matching Nintendo's AI, schedules, and relationship records are defined in [`types/Villager.h`](file:///c:/Users/user/Documents/acnl_re/types/Villager.h) for the NPC simulation thread.
+Structures matching Nintendo's AI, schedules, and relationship records are defined in [`types/Villager.h`](../types/Villager.h) for the NPC simulation thread.

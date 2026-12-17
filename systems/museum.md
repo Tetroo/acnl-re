@@ -137,4 +137,4 @@ Managed by Celeste (`AcNpcSpShopFuko`):
 
 ## 7. C++20 Clean Implementation Reference
 
-Header definition available at [`types/Museum.h`](file:///c:/Users/user/Documents/acnl_re/types/Museum.h). Fully interoperable with 3DS save data `garden_plus.dat` at offset `+0x6AE38`.
+Header definition available at [`types/Museum.h`](../types/Museum.h). Fully interoperable with 3DS save data `garden_plus.dat` at offset `+0x6AE38`.

@@ -13,8 +13,8 @@ Handles D-Pad tool switching input from the player's input bitmask at `param_1 +
 
 - Requires `*(char *)(param_1 + 0x91F) != 0` and bit 1 of `*(byte *)(param_1 + 0x174)` set.
 - `uVar2 = *(byte *)(param_1 + 0x91A)`:
-  - **Bit 2 (`(int)(uVar2 << 0x1D) < 0`)**: Cycles pocket tools forward via [`Player_Inventory_CycleToolForward`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) (`0x005BF6EC`, state `DAT_00aae154`), checks `!Item_Slot_IsEmpty`, and equips via [`Player_RequestEquipHandItem`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) (`0x005C0BC4`).
-  - **Bit 1 (`(int)(uVar2 << 0x1E) < 0`)**: Cycles pocket tools backward via [`Player_Inventory_CycleToolBackward`](file:///c:/Users/user/Documents/acnl_re/types/symbols.h) (`0x005BF384`) and equips via `0x005C0BC4`.
+  - **Bit 2 (`(int)(uVar2 << 0x1D) < 0`)**: Cycles pocket tools forward via [`Player_Inventory_CycleToolForward`](../types/symbols.h) (`0x005BF6EC`, state `DAT_00aae154`), checks `!Item_Slot_IsEmpty`, and equips via [`Player_RequestEquipHandItem`](../types/symbols.h) (`0x005C0BC4`).
+  - **Bit 1 (`(int)(uVar2 << 0x1E) < 0`)**: Cycles pocket tools backward via [`Player_Inventory_CycleToolBackward`](../types/symbols.h) (`0x005BF384`) and equips via `0x005C0BC4`.
   - **Bit 3 (`(int)(uVar2 << 0x1C) < 0`, when `param_2 != 0`)**: Unequips the current hand item into pockets (`&DAT_0095afdc` empty slot via `Player_RequestEquipHandItem`) or transitions to FSM state `0x1B` when `FUN_0030bb04` succeeds.
 
 ## Decompiled Implementation

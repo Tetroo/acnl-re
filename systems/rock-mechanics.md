@@ -118,4 +118,4 @@ Each candidate position is checked with `FUN_00613100(targetX, targetY)`. If occ
 ## 7. C++ Port Reference
 
 Include header in the PC port:
-- [`types/Rock.h`](file:///c:/Users/user/Documents/acnl_re/types/Rock.h): Contains `RockType`, `OreItem`, `BellDropItem`, `ShovelTool`, `kRockDropOffsets`, and payout arrays.
+- [`types/Rock.h`](../types/Rock.h): Contains `RockType`, `OreItem`, `BellDropItem`, `ShovelTool`, `kRockDropOffsets`, and payout arrays.

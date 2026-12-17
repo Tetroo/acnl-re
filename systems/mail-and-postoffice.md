@@ -142,5 +142,5 @@ struct AbdAccount {
 ## 7. C++ Header Reference
 
 Include headers in the PC port:
-- [`types/Mail.h`](file:///c:/Users/user/Documents/acnl_re/types/Mail.h): Contains `MailData`, `PlayerMailRegion`, and `PostOfficeMailStorage`.
-- [`types/BankABD.h`](file:///c:/Users/user/Documents/acnl_re/types/BankABD.h): Contains `AbdAccount`, encryption/decryption routines, and milestone arrays.
+- [`types/Mail.h`](../types/Mail.h): Contains `MailData`, `PlayerMailRegion`, and `PostOfficeMailStorage`.
+- [`types/BankABD.h`](../types/BankABD.h): Contains `AbdAccount`, encryption/decryption routines, and milestone arrays.

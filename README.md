@@ -57,14 +57,27 @@ This repository contains **no copyrighted Nintendo assets**: no ROM, no CIA, no 
 
 ---
 
-## Building `recomp/` (early / incomplete)
+## Building & running with your own game dump
 
-```bash
-cmake -S recomp -B recomp/build
-cmake --build recomp/build
-```
+To test the `recomp/` renderer against your own legally obtained copy of **Animal Crossing: New Leaf — Welcome amiibo** (EUR, Title ID `0004000000198F00`):
 
-Currently builds the `recomp/` groundwork (`acnl_recomp` entry scaffold and `render_test`), which parses original RomFS `.bcres` models, textures, and lighting LUTs directly in memory and renders them through a PICA200 6-stage TEV + LUT OpenGL 3.3 shader. This is early rendering/engine groundwork, not a playable port yet.
+1. **Extract your RomFS** (using standard 3DS tools such as `ctrtool` / `GodMode9` / `3dstool`) into:
+   ```text
+   tools/work/romfs_out/
+   ```
+   (Containing directories like `Fg/Bcres/`, `Npc/`, `Strc/`, `Item/`, etc. `tools/` is gitignored.)
+2. **Build** (requires CMake and a C++20 compiler with OpenGL 3.3 support on Windows):
+   ```bash
+   cmake -S recomp -B recomp/build
+   cmake --build recomp/build
+   ```
+3. **Run the offscreen render test** from the repository root:
+   ```bash
+   ./recomp/build/render_test.exe
+   ```
+   This loads `.bcres` models, textures, and PICA200 LUTs directly from `tools/work/romfs_out/` and outputs verification renders (`out_items.png`, `out_building.png`, `out_villagers.png`) into `recomp/build/`.
+
+> Note: This is early rendering/engine groundwork (`acnl_recomp` entry scaffold and `render_test`), not a playable port yet. To reproduce the binary analysis in Ghidra, convert your own decrypted `code.bin` to `exefs.elf` (verify SHA-256 matches the target build above) and import `symbols.csv`.
 
 ---
 
