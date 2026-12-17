@@ -949,11 +949,23 @@ namespace acnl::symbols {
     // Standard 128-bit Xorshift PRNG generator with shift parameters (11, 8, 19).
     inline constexpr uintptr_t Core_Prng_NextXorShift128 = 0x0055bbb0;
 
+    // Inserts TaskBase into intrusive task list sorted by priority byte (+0x61)
+    inline constexpr uintptr_t Core_TaskMgr_InsertTaskSorted = 0x0055daa0;
+
     // Processes sead::TaskMgr creation queue before frame calc
     inline constexpr uintptr_t Core_TaskMgr_BeforeCalc = 0x0055dbb0;
 
+    // sead::TaskMgr::doCreateTask_: instantiates TaskBase via Core_TaskClassId_Instantiate and attaches to parent tree
+    inline constexpr uintptr_t Core_TaskMgr_CreateTaskFromReq = 0x0055dda0;
+
     // Processes sead::TaskMgr destruction/fadeout queue after frame calc
     inline constexpr uintptr_t Core_TaskMgr_AfterCalc = 0x0055e24c;
+
+    // sead::TaskMgr::changeTaskState_: transitions TaskBase through states 1..7 (Prepare, Running vtbl+0x2C, Destroyable vtbl+0x44/+0x48, Dead vtbl+0x34)
+    inline constexpr uintptr_t Core_TaskMgr_ChangeTaskState = 0x0055e370;
+
+    // sead::TreeNode::pushBackChild: detaches node and appends to parent's intrusive child list
+    inline constexpr uintptr_t Core_TreeNode_PushBackChild = 0x0055fb64;
 
     // sead::Framework::run: initializes sead::MethodTreeMgr and enters Core_GameFramework_StartRun.
     inline constexpr uintptr_t Core_SeadFramework_Run = 0x00560c20;
@@ -1053,6 +1065,9 @@ namespace acnl::symbols {
 
     // Processes shovel hit on rock tile: checks rock type via Town_EvaluateRockTypeAndLuck, enqueues drop event into 4-slot queue.
     inline constexpr uintptr_t Town_ProcessShovelHitOnStone = 0x005956c4;
+
+    // Polls 4-slot shovel tile event queue (DAT_009b318a + idx*0x12), handles codes 0x0B/0x0C/0x22, clears finished slot
+    inline constexpr uintptr_t Town_PollShovelTileEvent = 0x005968bc;
 
     // Evaluates stone visual types (0x71..0x7A), cancels coin drop if Bad Money Luck active (DAT_00952f68 == 1), returns rock action type (2 normal, 3 money rock, 4 breakable ore rock).
     inline constexpr uintptr_t Town_EvaluateRockTypeAndLuck = 0x00596d80;
@@ -1261,6 +1276,9 @@ namespace acnl::symbols {
     // Dispatches Player FSM state transitions across 235 states (0xEB). Invokes on_exit handler (&DAT_00842644 + oldState * 0x1C), updates param_1 + 0x1A9, invokes on_enter handler (&DAT_00842634 + newState * 0x1C), and triggers post-transition hooks.
     inline constexpr uintptr_t Player_Fsm_TransitionState = 0x0064c100;
 
+    // Returns pointer to 4-byte tile item slot at (tileX, tileY, layer) via 0x006A4E7C + 0x002FEB90
+    inline constexpr uintptr_t Town_GetTileItemPtr = 0x0064f188;
+
     // Computes player world transform matrix and enqueues matrix to the active scene draw list
     inline constexpr uintptr_t Player_BuildWorldMatrix = 0x0064F26C;
 
@@ -1285,14 +1303,23 @@ namespace acnl::symbols {
     // Validates terrain height and collision obstacles ahead at 24.0f distance before executing trip. If unobstructed, triggers locomotion action 0x9F (flat fall tumble).
     inline constexpr uintptr_t Player_ExecuteTumbleTransition = 0x00663F08;
 
+    // Player FSM State 0x4F OnEnter: plays dig/bury animation 0x49/0x4C and targets tile +0x8CA/+0x8CB
+    inline constexpr uintptr_t Player_State_ShovelDigHole_OnEnter = 0x00668c58;
+
     // Master tool-use dispatcher switching on Item_GetEquipSubtype: 2=Axe(0x55), 5=Shovel(0x49), 6=Can(0x6C), 10=Slingshot(0xA0), etc.
     inline constexpr uintptr_t Player_DispatchToolUseAction = 0x00669710;
+
+    // Player FSM State 0x52 OnEnter: plays fill/hit animation 0x4F or 0x47 depending on +0x8CC
+    inline constexpr uintptr_t Player_State_ShovelFillOrHit_OnEnter = 0x0066e64c;
 
     // Player FSM State 0x49 OnEnter: starts shovel swing animation 0x47, initializes target tile (+0xBDC/+0xBDD) and undecided outcome (0xEB)
     inline constexpr uintptr_t Player_State_ShovelSwing_OnEnter = 0x006720c8;
 
     // Player FSM State 0x4A OnUpdate: polls shovel tile event and dispatches result codes 0x10..0x1C to FSM 0x4C, 0x4F, 0x52, or 0x0067747C
     inline constexpr uintptr_t Player_State_ShovelDig_OnUpdate = 0x00674588;
+
+    // Allocates FSM payload and transitions player to FSM 0x50 (shovel pickup/show item) with item and mode
+    inline constexpr uintptr_t Player_TransitionToShovelPickupState = 0x0067747c;
 
     // Player FSM State 0x4A OnEnter: plays dig animation 0x48, submits shovel tile event (mode 2) via 0x005956C4, stores result code at +0x8CC
     inline constexpr uintptr_t Player_State_ShovelDig_OnEnter = 0x00680934;
@@ -1302,6 +1329,9 @@ namespace acnl::symbols {
 
     // Verifies equipped tool subtype matches expected param_3 and transitions Player FSM to state param_2
     inline constexpr uintptr_t Player_TryToolFsmTransition = 0x006812e4;
+
+    // Player FSM State 0x50 OnEnter: plays shovel item pickup animation 0x4D and faces dug tile
+    inline constexpr uintptr_t Player_State_ShovelPickup_OnEnter = 0x00681d5c;
 
     // Handles D-Pad tool switching (player +0x91A bits 1/2/3): cycles tools forward/backward or unequips tool on D-Pad Down
     inline constexpr uintptr_t Player_Input_HandleDPadToolSwitch = 0x00682568;
@@ -1471,6 +1501,9 @@ namespace acnl::symbols {
     // Tests 3D bounding sphere against 6 camera viewing frustum planes (near, far, left, right, top, bottom).
     inline constexpr uintptr_t Camera_CheckFrustumIntersection = 0x00743cfc;
 
+    // sead::TaskClassID::create: instantiates task via factory callback (type 1/3) or direct ctor ptr (type 2)
+    inline constexpr uintptr_t Core_TaskClassId_Instantiate = 0x00748bcc;
+
     // Tests 1-bit tile occupancy in 16x16 short bitmap: (*(ushort*)(ptr + (layer&1)*32 + (y&15)*2) >> (x&15)) & 1
     inline constexpr uintptr_t Town_HouseTestTileBitmapBit = 0x00751be8;
 
@@ -1554,6 +1587,9 @@ namespace acnl::symbols {
 
     // Reads active player index (+0x13268) from save/world manager struct (+0x13200).
     inline constexpr uintptr_t Save_GetActivePlayerIndexFromManager = 0x0075d000;
+
+    // Resolves forward tile (X,Z) and ground height ahead of player (32.0f or 64.0f; 1.5x fallback)
+    inline constexpr uintptr_t Player_ResolveForwardTilePos = 0x00761798;
 
     // Checks equipped tool for Silver Shovel (0x335B): sets bit flag param_2[1] |= 1 on rock object to enable multi-gem mineral drop.
     inline constexpr uintptr_t Item_ApplySilverShovelRockModifier = 0x00766a5c;

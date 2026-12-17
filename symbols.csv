@@ -314,8 +314,12 @@ Address,Name,Subsystem,Status,Description
 0x0054c454,Core_GameFramework_StartMainLoop,Core,done,Records initial SVC 0x28 ticks and loops infinitely calling Core_GameFramework_ProcFrame (vtable +0x64).
 0x0055bb14,Core_Prng_InitXorShift128,Core,done,Initializes 128-bit PRNG state from 32-bit seed using Knuth/Mersenne multiplier 0x6c078965.
 0x0055bbb0,Core_Prng_NextXorShift128,Core,done,"Standard 128-bit Xorshift PRNG generator with shift parameters (11, 8, 19)."
+0x0055daa0,Core_TaskMgr_InsertTaskSorted,Core,done,Inserts TaskBase into intrusive task list sorted by priority byte (+0x61)
 0x0055dbb0,Core_TaskMgr_BeforeCalc,Core,done,Processes sead::TaskMgr creation queue before frame calc
+0x0055dda0,Core_TaskMgr_CreateTaskFromReq,Core,done,sead::TaskMgr::doCreateTask_: instantiates TaskBase via Core_TaskClassId_Instantiate and attaches to parent tree
 0x0055e24c,Core_TaskMgr_AfterCalc,Core,done,Processes sead::TaskMgr destruction/fadeout queue after frame calc
+0x0055e370,Core_TaskMgr_ChangeTaskState,Core,done,"sead::TaskMgr::changeTaskState_: transitions TaskBase through states 1..7 (Prepare, Running vtbl+0x2C, Destroyable vtbl+0x44/+0x48, Dead vtbl+0x34)"
+0x0055fb64,Core_TreeNode_PushBackChild,Core,done,sead::TreeNode::pushBackChild: detaches node and appends to parent's intrusive child list
 0x00560c20,Core_SeadFramework_Run,Core,done,sead::Framework::run: initializes sead::MethodTreeMgr and enters Core_GameFramework_StartRun.
 0x005664d4,Math_Matrix4x3_RotateX,Core,done,Multiplies 4x3 affine transform matrix by 3D rotation matrix around X-axis using Math_CosIdx and Math_SinIdx
 0x005665d8,Math_Matrix4x3_RotateY,Core,done,Multiplies 4x3 affine transform matrix by 3D rotation matrix around Y-axis using Math_CosIdx and Math_SinIdx
@@ -349,6 +353,7 @@ Address,Name,Subsystem,Status,Description
 0x0058f6b0,Flora_BsFgProc_RenderMultiMesh,Town,done,"Loops through all ResMesh entries of a 3D model instance (+0x108), reads meshCount (+0xB4) and relative pointer (+0xB8) from ResModelData, and calls Gfx_ResMesh_DrawMesh (0x0048CF5C) for each submesh."
 0x0058f778,Item_SpawnGroundDropOnTile,Item,done,"Spawns ground drop actor on tile: handles special items (cracks, holes, present wrapping), reads Item.bin param record, resolves model name via Item_ResolveDropModelName, sets up actor."
 0x005956c4,Town_ProcessShovelHitOnStone,Town,done,"Processes shovel hit on rock tile: checks rock type via Town_EvaluateRockTypeAndLuck, enqueues drop event into 4-slot queue."
+0x005968bc,Town_PollShovelTileEvent,Town,done,"Polls 4-slot shovel tile event queue (DAT_009b318a + idx*0x12), handles codes 0x0B/0x0C/0x22, clears finished slot"
 0x00596d80,Town_EvaluateRockTypeAndLuck,Town,done,"Evaluates stone visual types (0x71..0x7A), cancels coin drop if Bad Money Luck active (DAT_00952f68 == 1), returns rock action type (2 normal, 3 money rock, 4 breakable ore rock)."
 0x0059a550,Flora_BsFgProc_RenderDispatch,Town,done,Dispatches draw calls and animation updates for visible foreground objects
 0x0059b838,Flora_BsFgProc_SetupResources,Town,done,Allocates memory heaps for BsFgProc Setup Resource and MyDsnMgr
@@ -418,6 +423,7 @@ Address,Name,Subsystem,Status,Description
 0x0064BC6C,Player_UpdatePreviousCoords,Player,done,Caches previous frame 3D coordinates and facing rotation for interpolation and movement delta calculations
 0x0064BE70,Player_ResolveToolActionTarget,Player,done,Tests equipped tool target flags against interaction candidate resolving shovel dig fish water or bug net catch action
 0x0064c100,Player_Fsm_TransitionState,Player,done,"Dispatches Player FSM state transitions across 235 states (0xEB). Invokes on_exit handler (&DAT_00842644 + oldState * 0x1C), updates param_1 + 0x1A9, invokes on_enter handler (&DAT_00842634 + newState * 0x1C), and triggers post-transition hooks."
+0x0064f188,Town_GetTileItemPtr,Town,done,"Returns pointer to 4-byte tile item slot at (tileX, tileY, layer) via 0x006A4E7C + 0x002FEB90"
 0x0064F26C,Player_BuildWorldMatrix,Player,done,Computes player world transform matrix and enqueues matrix to the active scene draw list
 0x00653EB0,Player_CheckAndTriggerTumble,Player,done,"Evaluates player stumbling/tripping during running (TUMB debug tag). Checks for King Tut Mask (0x28B8) or Bad Physical Luck (DAT_00952f68 == 9). T = 450 + RNG(0..299) frames (15.0 to 25.0s). When T==1, calls Player_ExecuteTumbleTransition."
 0x006540B8,Player_UpdateStateMachine,Player,done,Evaluates locomotion state machine transitioning between walk run net sneak swim and dive states
@@ -426,12 +432,16 @@ Address,Name,Subsystem,Status,Description
 0x0065f5cc,Player_State_Tumble_OnEnter,Player,done,"FSM State 0x9F (Tumble / Trip) Enter Handler: Plays anim 0xE6 (bare), 0xE7 (rod/net/umbrella), or 0xE8 (bag). Invalids/drops Takeout Drink (0x10) or Balloon (0x0E) from hand."
 0x006628e0,Player_State_ShovelSwing_OnUpdate,Player,done,"Player FSM State 0x49 OnUpdate: resolves target tile ahead, checks terrain/item/hit flags, transitions to 0x4A/0x4B/0x4C/0x4D"
 0x00663F08,Player_ExecuteTumbleTransition,Player,done,"Validates terrain height and collision obstacles ahead at 24.0f distance before executing trip. If unobstructed, triggers locomotion action 0x9F (flat fall tumble)."
+0x00668c58,Player_State_ShovelDigHole_OnEnter,Player,done,Player FSM State 0x4F OnEnter: plays dig/bury animation 0x49/0x4C and targets tile +0x8CA/+0x8CB
 0x00669710,Player_DispatchToolUseAction,Player,done,"Master tool-use dispatcher switching on Item_GetEquipSubtype: 2=Axe(0x55), 5=Shovel(0x49), 6=Can(0x6C), 10=Slingshot(0xA0), etc."
+0x0066e64c,Player_State_ShovelFillOrHit_OnEnter,Player,done,Player FSM State 0x52 OnEnter: plays fill/hit animation 0x4F or 0x47 depending on +0x8CC
 0x006720c8,Player_State_ShovelSwing_OnEnter,Player,done,"Player FSM State 0x49 OnEnter: starts shovel swing animation 0x47, initializes target tile (+0xBDC/+0xBDD) and undecided outcome (0xEB)"
 0x00674588,Player_State_ShovelDig_OnUpdate,Player,done,"Player FSM State 0x4A OnUpdate: polls shovel tile event and dispatches result codes 0x10..0x1C to FSM 0x4C, 0x4F, 0x52, or 0x0067747C"
+0x0067747c,Player_TransitionToShovelPickupState,Player,done,Allocates FSM payload and transitions player to FSM 0x50 (shovel pickup/show item) with item and mode
 0x00680934,Player_State_ShovelDig_OnEnter,Player,done,"Player FSM State 0x4A OnEnter: plays dig animation 0x48, submits shovel tile event (mode 2) via 0x005956C4, stores result code at +0x8CC"
 0x00680E00,Player_PerformStarWish,Player,done,Triggers star wish attempt when player presses A without tools looking at sky
 0x006812e4,Player_TryToolFsmTransition,Player,done,Verifies equipped tool subtype matches expected param_3 and transitions Player FSM to state param_2
+0x00681d5c,Player_State_ShovelPickup_OnEnter,Player,done,Player FSM State 0x50 OnEnter: plays shovel item pickup animation 0x4D and faces dug tile
 0x00682568,Player_Input_HandleDPadToolSwitch,Player,done,Handles D-Pad tool switching (player +0x91A bits 1/2/3): cycles tools forward/backward or unequips tool on D-Pad Down
 0x006828bc,Player_HitStoneWithShovel,Player,done,"Dispatches shovel strike on stone: checks distance <= 32.0f, invokes Town_ProcessShovelHitOnStone, triggers bounce-back recoil."
 0x0068b9bc,Player_AcPlayer_Draw,Player,done,"Renders player character model, applies texture swaps for facial expressions, and projects dynamic circular shadow with radius scaled by 13.0f."
@@ -488,6 +498,7 @@ Address,Name,Subsystem,Status,Description
 0x0071f3ec,Core_ReadStructArrayLevelField,Core,done,"Reads a single byte from a struct array: field +0x36 of element param2. Used to check ""level"" values for state sub-objec"
 0x0073592C,Gfx_PackRgbaFloatToU32,Gfx,done,Packs 4 RGBA floats [0.0..1.0] into 32-bit packed RGBA8 uint32 for PICA200 TexEnv registers
 0x00743cfc,Camera_CheckFrustumIntersection,Core,done,"Tests 3D bounding sphere against 6 camera viewing frustum planes (near, far, left, right, top, bottom)."
+0x00748bcc,Core_TaskClassId_Instantiate,Core,done,sead::TaskClassID::create: instantiates task via factory callback (type 1/3) or direct ctor ptr (type 2)
 0x00751be8,Town_HouseTestTileBitmapBit,Town,done,Tests 1-bit tile occupancy in 16x16 short bitmap: (*(ushort*)(ptr + (layer&1)*32 + (y&15)*2) >> (x&15)) & 1
 0x00754a80,Script_MsbfGetNodeParams16,Script,done,Unpacks two 16-bit parameter words from FLW3 node descriptor at offset +4
 0x00754a98,Script_MsbfGetNodeType,Script,done,"Returns FLW3 node type byte: 1=Message, 2=Action/Event, 3=Branch/Choice, 4=EntryPoint, 5=Subflow"
@@ -516,6 +527,7 @@ Address,Name,Subsystem,Status,Description
 0x0075c870,Town_GetTileCorner3Height,Town,done,Extracts corner 3 height ((ushort3 & 0x1F) << 3) from 10-byte tile structure.
 0x0075c8a0,Town_IsTileFlat,Town,done,"Checks flat tile flag (bit 6 of byte 9 in 10-byte tile structure); when true, all 4 corners have identical height."
 0x0075d000,Save_GetActivePlayerIndexFromManager,Save,done,Reads active player index (+0x13268) from save/world manager struct (+0x13200).
+0x00761798,Player_ResolveForwardTilePos,Player,done,"Resolves forward tile (X,Z) and ground height ahead of player (32.0f or 64.0f; 1.5x fallback)"
 0x00766a5c,Item_ApplySilverShovelRockModifier,Item,done,Checks equipped tool for Silver Shovel (0x335B): sets bit flag param_2[1] |= 1 on rock object to enable multi-gem mineral drop.
 0x00767150,Villager_SetGiftExchangeStatus,Villager,done,Sets bits [4:3] of relationship state byte during item/present trades and records item ID
 0x00767B44,Item_GetFossilDinosaurGroupId,Museum,done,Reads multi-part dinosaur skeleton group ID from item metadata offset +0x12
