@@ -16,8 +16,8 @@ This is an early-stage hobby project, produced with heavy AI assistance (Gemini 
 | `systems/` | Higher-level write-ups per subsystem (weather, time, save format, villagers, museum, economy, etc.), assembled from the function docs. |
 | `types/` | C++ struct/class headers matching the game's real binary layout (`#pragma pack`), meant to be reused directly by the PC port. |
 | `binary/` | Memory map, heap inventory, known strings, misc binary-level notes. |
-| `src/` | The actual PC port code (C++20) — time engine, town generator, RomFS loader, early rendering/world-curvature scaffolding. Very early / partial. |
-| `symbols.csv` | Master symbol table: address, name, subsystem, status (`done` / `partial` / `flagged`), description. Source of truth for what's actually verified. |
+| `recomp/` | Native C++20 1:1 recompilation groundwork — in-memory CGFX (`.bcres`) parser, PICA200 texture/command decoders, 6-stage TEV + native 256-entry LUT fragment lighting shader (OpenGL 3.3), and an offscreen render test harness. |
+| `symbols.csv` | Master symbol table: address, name, subsystem, status (`done` / `partial` / `flagged`), description. Source of truth for what's actually verified (**560 / 27,310** functions documented, **494 `done`**). |
 
 Internal working notes, session logs, AI-agent instructions, and the local analysis toolchain (Ghidra MCP scripts, ROM extraction, etc.) are kept locally and are not part of this repository.
 
@@ -52,27 +52,22 @@ This repository contains **no copyrighted Nintendo assets**: no ROM, no CIA, no 
 | Title ID | `0004000000198F00` |
 | Region | EUR |
 | Platform | Nintendo 3DS (ARM11, little-endian, PICA200 GPU) |
+| Target ELF SHA-256 | `43b71edf0ecec4439267e0810f687309b711ad91b0bc9d4bbaecf3df75c3e189` |
 | Analysis tool | Ghidra 12.x + a GhidraMCP bridge, letting an AI agent drive analysis (decompile, rename, comment) directly |
 
 ---
 
-## Building the port (early / incomplete)
+## Building `recomp/` (early / incomplete)
 
-```
-cmake -B build
-cmake --build build
+```bash
+cmake -S recomp -B recomp/build
+cmake --build recomp/build
 ```
 
-`CMakeLists.txt` currently builds a static core library (`RomfsLoader`, `TownGenerator`, `TimeManager`) plus a minimal test harness. This is scaffolding, not a playable port.
+Currently builds the `recomp/` groundwork (`acnl_recomp` entry scaffold and `render_test`), which parses original RomFS `.bcres` models, textures, and lighting LUTs directly in memory and renders them through a PICA200 6-stage TEV + LUT OpenGL 3.3 shader. This is early rendering/engine groundwork, not a playable port yet.
 
 ---
 
 ## AI Agents
 
 This project is developed with the help of AI agents — Claude and Gemini.
-
----
-
-## Contributing / prior art
-
-If you're working on ACNL reverse engineering independently, this project would rather coordinate than duplicate effort — open an issue.
